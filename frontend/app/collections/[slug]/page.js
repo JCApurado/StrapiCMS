@@ -1,83 +1,328 @@
 import Link from 'next/link';
-import { normalizeCollection, strapiFetch } from '../../../lib/strapi';
 
-async function getCollectionBySlug(slug) {
-  const payload = await strapiFetch(
-    `/api/collections?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=items&populate=coverImage`
-  );
-  const list = normalizeCollection(payload);
-  return list[0] || null;
+export const metadata = { title: 'Collection — Hobbyist' };
+
+// Placeholder data (swap for real Strapi data later)
+const COLLECTION = {
+  slug: 'my-gundam-builds',
+  title: 'My Gundam Builds',
+  username: 'john_doe',
+  itemCount: 3,
+  createdAt: '2026-05-03T00:00:00.000Z',
+};
+
+const ITEMS = [
+  {
+    id: 1,
+    type: 'article', // or 'review'
+    slug: 'top-10-gundam-tools',
+    title: 'Top 10 Must-Have Tools for Gundam Model Builders',
+    excerpt: 'From nippers to panel liners — these are the tools every builder swears by. We break down each one and explain exactly why it matters.',
+    category: 'Guides',
+    author: 'Admin',
+    publishedAt: '2026-05-03T00:00:00.000Z',
+    coverImage: null,
+    rating: null,
+  },
+  {
+    id: 2,
+    type: 'review',
+    slug: 'tamiya-fine-primer-review',
+    title: 'Tamiya Fine Surface Primer: The Gold Standard for Model Prep',
+    excerpt: 'After testing dozens of primers across plastic, resin, and metal kits, Tamiya\'s Fine Surface Primer continues to be the one product every modeler needs.',
+    category: 'Paints',
+    author: 'Admin',
+    publishedAt: '2026-05-02T00:00:00.000Z',
+    coverImage: null,
+    rating: 10,
+  },
+  {
+    id: 3,
+    type: 'article',
+    slug: 'weathering-techniques',
+    title: 'Weathering Techniques That Actually Look Realistic',
+    excerpt: 'Chipping, washes, dry brushing — we walk through the most effective techniques to make your builds look battle-worn and authentic.',
+    category: 'Techniques',
+    author: 'Admin',
+    publishedAt: '2026-05-01T00:00:00.000Z',
+    coverImage: null,
+    rating: null,
+  },
+];
+
+const COMMENTS = [
+  {
+    id: 1,
+    username: 'maria_builds',
+    text: 'Amazing collection! The Tamiya primer review is exactly what I needed.',
+    createdAt: '2026-05-03T02:00:00.000Z',
+  },
+  {
+    id: 2,
+    username: 'keeb_lover',
+    text: 'Saved this! The weathering article is 🔥',
+    createdAt: '2026-05-03T03:00:00.000Z',
+  },
+];
+
+const IS_LOGGED_IN = false; // replace with real auth check later
+
+function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric',
+  });
 }
 
-async function getReviewsForCollection(collectionId) {
-  const payload = await strapiFetch(
-    `/api/collection-reviews?filters[collection][id][$eq]=${collectionId}&sort=createdAt:desc&populate[reviewer][fields][0]=username`
-  );
-  return normalizeCollection(payload);
+function timeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  if (hours < 1) return 'just now';
+  if (hours < 24) return `${hours}h ago`;
+  return `${days}d ago`;
 }
 
-export default async function CollectionPage({ params }) {
-  const collection = await getCollectionBySlug(params.slug);
-
-  if (!collection) {
-    return (
-      <main className="card">
-        <h1>Not found</h1>
-        <p className="muted">This collection does not exist.</p>
-        <Link href="/collections">Back to collections</Link>
-      </main>
-    );
-  }
-
-  const reviews = await getReviewsForCollection(collection.id);
-
+function StarRating({ rating, outOf = 10 }) {
+  const stars = 5;
+  const filled = Math.round((rating / outOf) * stars);
   return (
-    <main className="card">
-      <h1>{collection.title}</h1>
-      {collection.description ? <p className="muted">{collection.description}</p> : null}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <span style={{ color: '#f5c542', fontSize: 13 }}>
+        {'★'.repeat(filled)}
+        <span style={{ color: 'rgba(255,255,255,0.2)' }}>{'★'.repeat(stars - filled)}</span>
+      </span>
+      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginLeft: 2 }}>
+        {rating}/{outOf}
+      </span>
+    </span>
+  );
+}
 
-      <div className="card">
-        <h2>Items</h2>
-        {Array.isArray(collection.items) && collection.items.length > 0 ? (
-          collection.items.map((item, idx) => (
-            <div key={idx} className="card">
-              <div><strong>{item.name}</strong></div>
-              <div className="muted">{item.category || 'other'}</div>
-              {item.series ? <div className="muted">Series: {item.series}</div> : null}
-              {item.brand ? <div className="muted">Brand: {item.brand}</div> : null}
-              {item.notes ? <div style={{ whiteSpace: 'pre-wrap' }}>{item.notes}</div> : null}
+function PlaceholderImage() {
+  return (
+    <div style={{
+      width: '100%', height: '100%',
+      background: 'linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: 'rgba(255,255,255,0.2)', fontSize: 11, letterSpacing: '0.08em',
+    }}>
+      IMAGE
+    </div>
+  );
+}
+
+export default function CollectionDetailPage({ params }) {
+  return (
+    <main className="container" style={{ paddingTop: 24, paddingBottom: 48, maxWidth: 780 }}>
+
+      {/* Back link */}
+      <Link href="/collections" style={{
+        fontSize: 13, color: 'rgba(255,255,255,0.45)',
+        display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 28,
+      }}>
+        ← All Collections
+      </Link>
+
+      {/* Collection Header */}
+      <div style={{ marginBottom: 32 }}>
+        {/* Avatar + username + meta */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+          <div style={{
+            width: 44, height: 44, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.10)',
+            border: '1px solid rgba(255,255,255,0.15)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontWeight: 700, fontSize: 16, flexShrink: 0,
+            color: 'rgba(255,255,255,0.8)',
+          }}>
+            {COLLECTION.username[0].toUpperCase()}
+          </div>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 15 }}>{COLLECTION.username}</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
+              {formatDate(COLLECTION.createdAt)} · {COLLECTION.itemCount} items
             </div>
-          ))
-        ) : (
-          <p className="muted">No items listed.</p>
-        )}
+          </div>
+        </div>
+
+        {/* Collection title */}
+        <h1 style={{ fontSize: 'clamp(24px, 3vw, 32px)', marginBottom: 0 }}>
+          {COLLECTION.title}
+        </h1>
       </div>
 
-      <div className="card">
-        <h2>Reviews</h2>
-        <p>
-          <Link href={`/collections/${collection.slug}/review`}>Write a review</Link>
-        </p>
-        {reviews.length === 0 ? (
-          <p className="muted">No reviews yet.</p>
-        ) : (
-          reviews.map((r) => (
-            <div key={r.id} className="card">
-              <div className="muted">
-                {r.reviewer?.data?.attributes?.username
-                  ? `@${r.reviewer.data.attributes.username}`
-                  : 'User'}
-                {typeof r.rating === 'number' ? ` • ${r.rating}/5` : ''}
+      {/* Items List */}
+      <div style={{ display: 'grid', gap: 0 }}>
+        {ITEMS.map((item, i) => (
+          <div key={item.id}>
+            <Link href={`/${item.type === 'article' ? 'news' : 'reviews'}/${item.slug}`}
+              style={{ textDecoration: 'none' }}>
+              <div style={{
+                display: 'flex', gap: 18, alignItems: 'flex-start',
+                padding: '24px 0',
+                borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.08)',
+              }} className="collection-item">
+
+                {/* Text */}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {/* Type badge + category + author */}
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.40)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{
+                      padding: '2px 8px', borderRadius: 999,
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      background: 'rgba(255,255,255,0.05)',
+                      fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
+                      color: item.type === 'review' ? '#f5c542' : 'rgba(255,255,255,0.6)',
+                    }}>
+                      {item.type === 'review' ? '★ Review' : '📰 Article'}
+                    </span>
+                    <span>In <span style={{ color: 'rgba(255,255,255,0.65)', fontWeight: 600 }}>{item.category}</span></span>
+                    <span>· By {item.author}</span>
+                  </div>
+
+                  {/* Title */}
+                  <div style={{
+                    fontSize: 'clamp(15px, 1.8vw, 18px)',
+                    fontWeight: 700, lineHeight: 1.3,
+                    letterSpacing: '-0.01em', marginBottom: 8,
+                  }} className="item-title">
+                    {item.title}
+                  </div>
+
+                  {/* Excerpt */}
+                  <div style={{
+                    fontSize: 14, color: 'rgba(255,255,255,0.5)',
+                    lineHeight: 1.55, marginBottom: 12,
+                    display: '-webkit-box', WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                  }}>
+                    {item.excerpt}
+                  </div>
+
+                  {/* Footer */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    {item.rating !== null && <StarRating rating={item.rating} />}
+                    <span style={{
+                      fontSize: 12, color: 'rgba(255,255,255,0.35)',
+                      borderLeft: item.rating !== null ? '1px solid rgba(255,255,255,0.12)' : 'none',
+                      paddingLeft: item.rating !== null ? 12 : 0,
+                    }}>
+                      {formatDate(item.publishedAt)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Thumbnail */}
+                <div style={{
+                  width: 110, height: 80, flexShrink: 0,
+                  borderRadius: 10, overflow: 'hidden',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  background: 'rgba(0,0,0,0.25)',
+                }}>
+                  {item.coverImage ? (
+                    <img src={item.coverImage} alt={item.title}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  ) : (
+                    <PlaceholderImage />
+                  )}
+                </div>
               </div>
-              <div style={{ whiteSpace: 'pre-wrap' }}>{r.body}</div>
+            </Link>
+          </div>
+        ))}
+      </div>
+
+      {/* Comments Section */}
+      <div style={{
+        marginTop: 40, paddingTop: 32,
+        borderTop: '1px solid rgba(255,255,255,0.10)',
+      }}>
+        <h2 style={{ marginBottom: 24 }}>
+          Comments <span style={{ color: 'rgba(255,255,255,0.35)', fontWeight: 400 }}>({COMMENTS.length})</span>
+        </h2>
+
+        {/* Comment input */}
+        {IS_LOGGED_IN ? (
+          <div style={{
+            border: '1px solid rgba(255,255,255,0.10)',
+            borderRadius: 14, padding: '14px 16px',
+            background: 'rgba(255,255,255,0.03)',
+            marginBottom: 24,
+          }}>
+            <textarea
+              placeholder="Add a comment..."
+              style={{
+                width: '100%', minHeight: 80, resize: 'vertical',
+                background: 'transparent', border: 'none', outline: 'none',
+                color: 'inherit', fontSize: 14, lineHeight: 1.55,
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+              <button className="btn btn--primary" style={{ fontSize: 13, padding: '8px 16px' }}>
+                Post comment
+              </button>
             </div>
-          ))
+          </div>
+        ) : (
+          <div style={{
+            border: '1px solid rgba(255,255,255,0.10)',
+            borderRadius: 14, padding: '16px 18px',
+            background: 'rgba(255,255,255,0.03)',
+            marginBottom: 24, fontSize: 14,
+            color: 'rgba(255,255,255,0.5)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            flexWrap: 'wrap', gap: 12,
+          }}>
+            <span>Log in to leave a comment.</span>
+            <Link href="/login" className="btn btn--secondary" style={{ fontSize: 13, padding: '7px 14px' }}>
+              Log in
+            </Link>
+          </div>
+        )}
+
+        {/* Comments list */}
+        {COMMENTS.length === 0 ? (
+          <p className="muted" style={{ fontSize: 14 }}>No comments yet. Be the first!</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 20 }}>
+            {COMMENTS.map((c) => (
+              <div key={c.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                {/* Avatar */}
+                <div style={{
+                  width: 36, height: 36, borderRadius: '50%',
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontWeight: 700, fontSize: 13, flexShrink: 0,
+                  color: 'rgba(255,255,255,0.7)',
+                }}>
+                  {c.username[0].toUpperCase()}
+                </div>
+                {/* Comment body */}
+                <div style={{
+                  flex: 1, border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: 12, padding: '12px 14px',
+                  background: 'rgba(255,255,255,0.03)',
+                }}>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6 }}>
+                    <span style={{ fontWeight: 600, fontSize: 13 }}>{c.username}</span>
+                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>{timeAgo(c.createdAt)}</span>
+                  </div>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 1.55 }}>
+                    {c.text}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
-      <p>
-        <Link href="/collections">Back</Link>
-      </p>
+      <style>{`
+        .collection-item:hover .item-title {
+          text-decoration: underline;
+        }
+      `}</style>
     </main>
   );
 }
