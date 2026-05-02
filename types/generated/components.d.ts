@@ -13,6 +13,26 @@ export interface BlocksHero extends Struct.ComponentSchema {
   };
 }
 
+export interface CollectionCollectionItem extends Struct.ComponentSchema {
+  collectionName: 'components_collection_collection_items';
+  info: {
+    description: 'A single item in a hobby collection (toy, gundam, figure, etc).';
+    displayName: 'Collection item';
+  };
+  attributes: {
+    brand: Schema.Attribute.String;
+    category: Schema.Attribute.Enumeration<
+      ['toy', 'gundam', 'anime-figure', 'model-kit', 'other']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'other'>;
+    images: Schema.Attribute.Media<'images', true>;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    notes: Schema.Attribute.Text;
+    series: Schema.Attribute.String;
+  };
+}
+
 export interface LayoutBanner extends Struct.ComponentSchema {
   collectionName: 'components_layout_banners';
   info: {
@@ -81,6 +101,7 @@ declare module '@strapi/strapi' {
   export module Public {
     export interface ComponentSchemas {
       'blocks.hero': BlocksHero;
+      'collection.collection-item': CollectionCollectionItem;
       'layout.banner': LayoutBanner;
       'layout.footer': LayoutFooter;
       'layout.header': LayoutHeader;
