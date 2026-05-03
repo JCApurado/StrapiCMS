@@ -1,176 +1,315 @@
 import Link from 'next/link';
 import { getNewsPageContent } from '../../lib/cms';
-import { getMediaUrl, normalizeCollection, strapiFetch } from '../../lib/strapi';
+import { getJwtFromCookies } from '../../lib/server-auth';
+import { normalizeCollection, strapiFetch, getMediaUrl } from '../../lib/strapi';
 
-export const metadata = { title: 'News - Hobbyist' };
+export const metadata = { title: 'News — Hobbyist' };
 
-function formatDate(value) {
-  if (!value) return '';
-  return new Date(value).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+  if (hours < 1) return 'just now';
+  if (hours < 24) return `${hours}h ago`;
+  return `${days}d ago`;
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric',
   });
 }
 
-function estimateReadMinutes(article) {
-  const text = [article?.excerpt, article?.summary, article?.content]
-    .filter(Boolean)
-    .join(' ')
-    .trim();
+function getCoverUrl(item) {
+  if (!item) return null;
+  return getMediaUrl(item?.coverImage?.url || item?.coverImage?.data?.attributes?.url);
+}
 
-  if (!text) return 5;
-  const words = text.split(/\s+/).length;
-  return Math.max(3, Math.round(words / 220));
+function PlaceholderImage({ style = {} }) {
+  return (
+    <div style={{
+      width: '100%', height: '100%',
+      background: 'linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: 'rgba(255,255,255,0.2)', fontSize: 13, letterSpacing: '0.08em',
+      ...style,
+    }}>
+      IMAGE
+    </div>
+  );
 }
 
 async function getNewsData() {
-  const [pageContent, articlesPayload] = await Promise.all([
-    getNewsPageContent(),
-    strapiFetch('/api/articles?sort=publishedAt:desc&pagination[pageSize]=48&populate=coverImage'),
-  ]);
+  try {
+    const [pageContent, articlesPayload, jwt] = await Promise.all([
+      getNewsPageContent(),
+      strapiFetch('/api/articles?sort=publishedAt:desc&pagination[pageSize]=20&populate[0]=coverImage&populate[1]=author'),
+      getJwtFromCookies(),
+    ]);
 
-  const articles = normalizeCollection(articlesPayload);
-  return { pageContent, articles };
+    const articles = normalizeCollection(articlesPayload);
+    return { pageContent, articles, isLoggedIn: Boolean(jwt) };
+  } catch (e) {
+    return { pageContent: null, articles: [], isLoggedIn: false };
+  }
 }
 
-export default async function NewsIndexPage({ searchParams }) {
-  const resolvedParams = await searchParams;
-  const { pageContent, articles } = await getNewsData();
-
+export default async function NewsIndexPage() {
+  const { pageContent, articles, isLoggedIn } = await getNewsData();
   const header = pageContent?.header || {};
   const emptyState = pageContent?.emptyState || {};
 
-  const featured = articles[0] || null;
-  const latest = articles.slice(1, 5);
-  const moreAll = articles.slice(5);
-
-  const pageSize = 6;
-  const totalPages = Math.max(1, Math.ceil(moreAll.length / pageSize));
-  const currentPageRaw = Number.parseInt(String(resolvedParams?.page || '1'), 10);
-  const currentPage = Number.isFinite(currentPageRaw)
-    ? Math.min(Math.max(currentPageRaw, 1), totalPages)
-    : 1;
-  const moreStart = (currentPage - 1) * pageSize;
-  const more = moreAll.slice(moreStart, moreStart + pageSize);
-
-  const pageWindowStart = Math.max(1, currentPage - 2);
-  const pageWindowEnd = Math.min(totalPages, pageWindowStart + 4);
-  const pageNumbers = [];
-  for (let p = pageWindowStart; p <= pageWindowEnd; p += 1) pageNumbers.push(p);
-
-  const prevHref = `/news?page=${Math.max(1, currentPage - 1)}`;
-  const nextHref = `/news?page=${Math.min(totalPages, currentPage + 1)}`;
+  // For this beautiful layout, we need at least 1 featured, 3 latest, and the rest for "more news".
+  // If we don't have enough articles, the layout will degrade gracefully.
+  const FEATURED = articles.length > 0 ? [articles[0]] : [];
+  const LATEST = articles.length > 1 ? articles.slice(1, 4) : [];
+  const MORE = articles.length > 4 ? articles.slice(4) : [];
 
   return (
-    <main className="stack">
-      <section className="card">
-        <div className="kicker">{header.kicker || 'Hobbyist'}</div>
-        <h1>{header.title || 'News'}</h1>
-        <p className="muted">{header.description || 'The latest hobby news, releases, and announcements.'}</p>
-      </section>
+    <main className="container" style={{ paddingTop: 24, paddingBottom: 48 }}>
 
-      {!articles.length ? (
-        <section className="card">
-          <h2>{emptyState.title || 'No news yet'}</h2>
-          <p className="muted">{emptyState.description || 'Publish your first news article.'}</p>
-          {emptyState?.cta?.href && emptyState?.cta?.label ? (
-            <p>
-              <Link href={emptyState.cta.href}>{emptyState.cta.label}</Link>
-            </p>
-          ) : null}
-        </section>
+      {/* Page Header */}
+      <div style={{
+        display: 'flex', alignItems: 'flex-start',
+        justifyContent: 'space-between', flexWrap: 'wrap',
+        gap: 16, marginBottom: 40,
+      }}>
+        <div>
+          <div className="kicker">{header.kicker || 'Hobbyist'}</div>
+          <h1 style={{ marginTop: 6, fontSize: 'clamp(32px, 5vw, 48px)' }}>{header.title || 'News'}</h1>
+          <p className="muted" style={{ fontSize: 18, maxWidth: 600 }}>
+            {header.description || 'Latest drops, industry updates, and community news.'}
+          </p>
+        </div>
+      </div>
+
+      {articles.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>📰</div>
+          <h3>{emptyState.title || 'No news yet'}</h3>
+          <p className="muted">{emptyState.description || 'Check back later for the latest updates!'}</p>
+          {emptyState?.cta?.href && emptyState?.cta?.label && (
+            <div style={{ marginTop: 16 }}>
+              <Link className="btn btn--primary" href={emptyState.cta.href}>{emptyState.cta.label}</Link>
+            </div>
+          )}
+        </div>
       ) : (
         <>
-          <section className="newsLayout">
-            {featured ? (
-              <article className="newsFeatureCard">
-                <Link href={`/news/${featured.slug}`} className="newsFeatureCard__frame">
-                  {featured.coverImage?.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={getMediaUrl(featured.coverImage.url)} alt={featured.title} className="newsFeatureCard__img" />
-                  ) : (
-                    <div className="newsFeatureCard__placeholder">IMAGE</div>
-                  )}
-                </Link>
-                <div className="newsFeatureCard__meta">
-                  <span className="newsPill">{pageContent?.featuredLabel || 'Featured'}</span>
-                  <h3 className="newsFeatureCard__title">
-                    <Link href={`/news/${featured.slug}`}>{featured.title}</Link>
-                  </h3>
-                  <div className="newsMeta muted">
-                    {formatDate(featured.publishedAt) || 'May 3'}
-                    {' · '}
-                    {estimateReadMinutes(featured)} min read
+          {/* Top Section: 1 Featured (Left) + 3 Latest (Right) */}
+          <div style={{
+            display: 'grid', gap: 24, marginBottom: 48,
+          }} className="news-hero-grid">
+
+            {/* Left: Featured Article */}
+            {FEATURED.map(article => (
+              <Link key={article.id} href={`/news/${article.slug}`} style={{ textDecoration: 'none' }}>
+                <article style={{
+                  height: '100%', minHeight: 400,
+                  position: 'relative', borderRadius: 20, overflow: 'hidden',
+                  display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                }} className="featured-card">
+
+                  {/* Background Image */}
+                  <div style={{ position: 'absolute', inset: 0, zIndex: 0, background: 'rgba(0,0,0,0.4)' }}>
+                    {getCoverUrl(article) ? (
+                      <img src={getCoverUrl(article)} alt={article.title}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    ) : (
+                      <PlaceholderImage />
+                    )}
                   </div>
-                </div>
-              </article>
-            ) : null}
 
-            <aside className="newsLatestCard">
-              <h2 className="newsLatestCard__heading">{pageContent?.latestLabel || 'Latest posts'}</h2>
-              <div className="newsLatestList" role="list">
-                {latest.map((article) => (
-                  <Link key={article.id} href={`/news/${article.slug}`} role="listitem" className="newsLatestItem">
-                    <div className="newsLatestItem__thumb">IMAGE</div>
-                    <div>
-                      <div className="newsLatestItem__title">{article.title}</div>
-                      <div className="newsMeta muted">
-                        {formatDate(article.publishedAt) || 'May 1'}
-                        {' · '}
-                        {estimateReadMinutes(article)} min read
+                  {/* Gradient Overlay */}
+                  <div style={{
+                    position: 'absolute', inset: 0, zIndex: 1,
+                    background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%)',
+                  }} />
+
+                  {/* Content */}
+                  <div style={{ position: 'relative', zIndex: 2, padding: '32px' }}>
+                    <div style={{
+                      display: 'inline-block', padding: '4px 10px',
+                      background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)',
+                      borderRadius: 6, fontSize: 12, fontWeight: 700, letterSpacing: '0.08em',
+                      textTransform: 'uppercase', marginBottom: 16,
+                      border: '1px solid rgba(255,255,255,0.2)',
+                    }}>
+                      Featured
+                    </div>
+
+                    <h2 style={{
+                      fontSize: 'clamp(24px, 3vw, 36px)', fontWeight: 800,
+                      lineHeight: 1.15, letterSpacing: '-0.02em', marginBottom: 12,
+                      textShadow: '0 2px 10px rgba(0,0,0,0.5)',
+                    }}>
+                      {article.title}
+                    </h2>
+
+                    <p style={{
+                      fontSize: 16, color: 'rgba(255,255,255,0.7)',
+                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden', marginBottom: 20, maxWidth: '90%',
+                    }}>
+                      {article.excerpt}
+                    </p>
+
+                    <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', display: 'flex', gap: 12, alignItems: 'center' }}>
+                      <span style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 600 }}>{article.author?.username || 'Admin'}</span>
+                      <span>·</span>
+                      <span>{timeAgo(article.publishedAt)}</span>
+                    </div>
+                  </div>
+                </article>
+              </Link>
+            ))}
+
+            {/* Right: 3 Latest Articles */}
+            {LATEST.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateRows: `repeat(${LATEST.length}, 1fr)`, gap: 16 }}>
+                {LATEST.map(article => (
+                  <Link key={article.id} href={`/news/${article.slug}`} style={{ textDecoration: 'none' }}>
+                    <article style={{
+                      display: 'flex', gap: 16, alignItems: 'center',
+                      padding: 16, borderRadius: 16,
+                      background: 'rgba(255,255,255,0.03)',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                      transition: 'background 0.2s', height: '100%',
+                    }} className="latest-card">
+
+                      {/* Thumbnail */}
+                      <div style={{
+                        width: 100, height: 100, borderRadius: 10, flexShrink: 0,
+                        overflow: 'hidden', background: 'rgba(0,0,0,0.2)',
+                      }}>
+                        {getCoverUrl(article) ? (
+                          <img src={getCoverUrl(article)} alt={article.title}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        ) : (
+                          <PlaceholderImage />
+                        )}
                       </div>
-                    </div>
+
+                      {/* Text */}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{
+                          fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
+                          textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)',
+                          marginBottom: 6,
+                        }}>
+                          {article.category || 'News'}
+                        </div>
+                        <h3 style={{
+                          fontSize: 16, fontWeight: 700, lineHeight: 1.3,
+                          letterSpacing: '-0.01em', marginBottom: 8,
+                          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}>
+                          {article.title}
+                        </h3>
+                        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+                          {timeAgo(article.publishedAt)}
+                        </div>
+                      </div>
+                    </article>
                   </Link>
                 ))}
               </div>
-            </aside>
-          </section>
+            )}
+          </div>
 
-          {more.length ? (
-            <section className="stack">
-              <h2>{pageContent?.moreLabel || 'More articles'}</h2>
-              <div className="grid-3" role="list">
-                {more.map((article) => (
-                  <Link key={article.id} href={`/news/${article.slug}`} role="listitem" className="newsMoreCard">
-                    <div className="newsMoreCard__thumb">
-                      {article.coverImage?.url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={getMediaUrl(article.coverImage.url)} alt={article.title} className="newsMoreCard__img" />
-                      ) : (
-                        <div className="newsMoreCard__placeholder">IMAGE</div>
-                      )}
-                    </div>
-                    <div className="newsMeta muted">{article.category || 'Community'}</div>
-                    <div className="tile__title">{article.title}</div>
-                    {article.excerpt ? <div className="tile__meta muted">{article.excerpt}</div> : null}
-                    <div className="newsMeta muted">
-                      {formatDate(article.publishedAt) || 'Apr 29'}
-                      {' · '}
-                      {estimateReadMinutes(article)} min read
-                    </div>
+          {/* More News Grid */}
+          {MORE.length > 0 && (
+            <div style={{ marginTop: 48, paddingTop: 32, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{
+                fontSize: 12, fontWeight: 700, letterSpacing: '0.1em',
+                textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)',
+                marginBottom: 24,
+              }}>
+                More News
+              </div>
+
+              <div style={{
+                display: 'grid', gap: 24,
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+              }}>
+                {MORE.map(article => (
+                  <Link key={article.id} href={`/news/${article.slug}`} style={{ textDecoration: 'none' }}>
+                    <article style={{
+                      borderRadius: 16, overflow: 'hidden',
+                      background: 'rgba(255,255,255,0.02)',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                      transition: 'transform 0.2s, background 0.2s',
+                    }} className="more-card">
+
+                      {/* Thumbnail */}
+                      <div style={{
+                        aspectRatio: '16/9', overflow: 'hidden',
+                        background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid rgba(255,255,255,0.06)',
+                      }}>
+                        {getCoverUrl(article) ? (
+                          <img src={getCoverUrl(article)} alt={article.title}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        ) : (
+                          <PlaceholderImage />
+                        )}
+                      </div>
+
+                      {/* Text */}
+                      <div style={{ padding: 20 }}>
+                        <div style={{
+                          fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
+                          textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)',
+                          marginBottom: 8,
+                        }}>
+                          {article.category || 'News'}
+                        </div>
+                        <h3 style={{
+                          fontSize: 18, fontWeight: 700, lineHeight: 1.3,
+                          letterSpacing: '-0.01em', marginBottom: 10,
+                        }}>
+                          {article.title}
+                        </h3>
+                        <p style={{
+                          fontSize: 14, color: 'rgba(255,255,255,0.5)',
+                          lineHeight: 1.5, marginBottom: 16,
+                          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}>
+                          {article.excerpt}
+                        </p>
+                        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', display: 'flex', justifyContent: 'space-between' }}>
+                          <span>{article.author?.username || 'Admin'}</span>
+                          <span>{formatDate(article.publishedAt)}</span>
+                        </div>
+                      </div>
+                    </article>
                   </Link>
                 ))}
               </div>
-
-              {totalPages > 1 ? (
-                <nav className="newsPager" aria-label="More articles pagination">
-                  <Link className={`newsPager__btn${currentPage === 1 ? ' is-disabled' : ''}`} href={prevHref} aria-disabled={currentPage === 1} tabIndex={currentPage === 1 ? -1 : 0}>
-                    ←
-                  </Link>
-                  {pageNumbers.map((p) => (
-                    <Link key={p} className={`newsPager__btn${p === currentPage ? ' is-active' : ''}`} href={`/news?page=${p}`}>
-                      {p}
-                    </Link>
-                  ))}
-                  <Link className={`newsPager__btn${currentPage === totalPages ? ' is-disabled' : ''}`} href={nextHref} aria-disabled={currentPage === totalPages} tabIndex={currentPage === totalPages ? -1 : 0}>
-                    →
-                  </Link>
-                </nav>
-              ) : null}
-            </section>
-          ) : null}
+            </div>
+          )}
         </>
       )}
+
+      <style>{`
+        @media (min-width: 900px) {
+          .news-hero-grid { grid-template-columns: 1.5fr 1fr !important; }
+        }
+        @media (max-width: 899px) {
+          .news-hero-grid { grid-template-columns: 1fr !important; }
+        }
+        .featured-card:hover { border-color: rgba(255,255,255,0.3) !important; }
+        .latest-card:hover { background: rgba(255,255,255,0.06) !important; }
+        .more-card:hover {
+          background: rgba(255,255,255,0.04) !important;
+          transform: translateY(-2px);
+        }
+      `}</style>
     </main>
   );
 }

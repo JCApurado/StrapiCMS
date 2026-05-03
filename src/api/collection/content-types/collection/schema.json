@@ -30,10 +30,15 @@
       "multiple": false,
       "allowedTypes": ["images"]
     },
-    "items": {
-      "type": "component",
-      "repeatable": true,
-      "component": "collection.collection-item"
+    "articles": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::article.article"
+    },
+    "reviews": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::review.review"
     },
     "owner": {
       "type": "relation",

@@ -22,6 +22,12 @@
       "required": true,
       "unique": true
     },
+    "category": {
+      "type": "string"
+    },
+    "readTime": {
+      "type": "string"
+    },
     "excerpt": {
       "type": "text"
     },
@@ -43,6 +49,12 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::users-permissions.user"
+    },
+    "bookmarks": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::bookmark.bookmark",
+      "mappedBy": "article"
     }
   }
 }
