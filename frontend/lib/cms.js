@@ -14,6 +14,22 @@ const LANDING_POPULATE =
   '/api/landing-page' +
   '?populate[blocks][populate]=*';
 
+const NEWS_PAGE_POPULATE =
+  '/api/news-page' +
+  '?populate[header]=*' +
+  '&populate[emptyState][populate][cta]=*';
+
+const REVIEWS_PAGE_POPULATE =
+  '/api/reviews-page' +
+  '?populate[header]=*' +
+  '&populate[emptyState][populate][cta]=*';
+
+const COLLECTIONS_PAGE_POPULATE =
+  '/api/collections-page' +
+  '?populate[header]=*' +
+  '&populate[loginPrompt]=*' +
+  '&populate[emptyState][populate][cta]=*';
+
 export async function getGlobalContent() {
   try {
     const payload = await strapiFetch(GLOBAL_POPULATE);
@@ -26,6 +42,33 @@ export async function getGlobalContent() {
 export async function getLandingPageContent() {
   try {
     const payload = await strapiFetch(LANDING_POPULATE);
+    return normalizeEntity(payload?.data);
+  } catch {
+    return null;
+  }
+}
+
+export async function getNewsPageContent() {
+  try {
+    const payload = await strapiFetch(NEWS_PAGE_POPULATE);
+    return normalizeEntity(payload?.data);
+  } catch {
+    return null;
+  }
+}
+
+export async function getReviewsPageContent() {
+  try {
+    const payload = await strapiFetch(REVIEWS_PAGE_POPULATE);
+    return normalizeEntity(payload?.data);
+  } catch {
+    return null;
+  }
+}
+
+export async function getCollectionsPageContent() {
+  try {
+    const payload = await strapiFetch(COLLECTIONS_PAGE_POPULATE);
     return normalizeEntity(payload?.data);
   } catch {
     return null;

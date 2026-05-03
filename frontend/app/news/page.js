@@ -1,340 +1,176 @@
 import Link from 'next/link';
+import { getNewsPageContent } from '../../lib/cms';
+import { getMediaUrl, normalizeCollection, strapiFetch } from '../../lib/strapi';
 
-export const metadata = { title: 'News — Hobbyist' };
+export const metadata = { title: 'News - Hobbyist' };
 
-// Placeholder data (swap for real Strapi data later)
-const FEATURED = {
-  slug: 'featured-article',
-  title: 'Enhancing Your Hobby Setup: A Game-Changer for Modern Collectors',
-  excerpt: 'Discover how the right tools and community can transform your hobby experience from good to extraordinary.',
-  category: 'Featured',
-  publishedAt: '2026-05-03T00:00:00.000Z',
-  readTime: '8 min read',
-  coverImage: null, // replace with real image URL from Strapi later
-};
-
-const LATEST = [
-  {
-    slug: 'article-1',
-    title: 'Top 10 Must-Have Tools for Scale Model Builders',
-    publishedAt: '2026-05-03T00:00:00.000Z',
-    readTime: '5 min read',
-    coverImage: null,
-  },
-  {
-    slug: 'article-2',
-    title: 'How to Display Your Collection Without Breaking the Bank',
-    publishedAt: '2026-05-02T00:00:00.000Z',
-    readTime: '4 min read',
-    coverImage: null,
-  },
-  {
-    slug: 'article-3',
-    title: 'Weathering Techniques That Actually Look Realistic',
-    publishedAt: '2026-05-01T00:00:00.000Z',
-    readTime: '6 min read',
-    coverImage: null,
-  },
-  {
-    slug: 'article-4',
-    title: 'The Best Hobby Conventions Coming Up This Year',
-    publishedAt: '2026-04-30T00:00:00.000Z',
-    readTime: '3 min read',
-    coverImage: null,
-  },
-];
-
-const MORE = [
-  {
-    slug: 'more-1',
-    title: 'Our Community Makes the Difference',
-    excerpt: 'How hobbyists around the world are connecting and sharing their passion for the craft.',
-    category: 'Community',
-    publishedAt: '2026-04-28T00:00:00.000Z',
-    readTime: '5 min read',
-    coverImage: null,
-  },
-  {
-    slug: 'more-2',
-    title: 'Beginner\'s Guide to Airbrushing',
-    excerpt: 'Everything you need to know to get started with airbrushing for your models and figures.',
-    category: 'Guides',
-    publishedAt: '2026-04-27T00:00:00.000Z',
-    readTime: '10 min read',
-    coverImage: null,
-  },
-  {
-    slug: 'more-3',
-    title: 'Review: The Best Hobby Lighting of 2026',
-    excerpt: 'We tested 12 lighting setups so you don\'t have to. Here\'s what we found.',
-    category: 'Reviews',
-    publishedAt: '2026-04-26T00:00:00.000Z',
-    readTime: '7 min read',
-    coverImage: null,
-  },
-];
-
-function formatDate(dateStr) {
-  return new Date(dateStr).toLocaleDateString('en-US', {
+function formatDate(value) {
+  if (!value) return '';
+  return new Date(value).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
   });
 }
 
-function PlaceholderImage({ style = {} }) {
-  return (
-    <div style={{
-      width: '100%',
-      height: '100%',
-      background: 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: 'rgba(255,255,255,0.2)',
-      fontSize: 13,
-      letterSpacing: '0.08em',
-      ...style,
-    }}>
-      IMAGE
-    </div>
-  );
+function estimateReadMinutes(article) {
+  const text = [article?.excerpt, article?.summary, article?.content]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  if (!text) return 5;
+  const words = text.split(/\s+/).length;
+  return Math.max(3, Math.round(words / 220));
 }
 
-export default function NewsIndexPage() {
+async function getNewsData() {
+  const [pageContent, articlesPayload] = await Promise.all([
+    getNewsPageContent(),
+    strapiFetch('/api/articles?sort=publishedAt:desc&pagination[pageSize]=48&populate=coverImage'),
+  ]);
+
+  const articles = normalizeCollection(articlesPayload);
+  return { pageContent, articles };
+}
+
+export default async function NewsIndexPage({ searchParams }) {
+  const resolvedParams = await searchParams;
+  const { pageContent, articles } = await getNewsData();
+
+  const header = pageContent?.header || {};
+  const emptyState = pageContent?.emptyState || {};
+
+  const featured = articles[0] || null;
+  const latest = articles.slice(1, 5);
+  const moreAll = articles.slice(5);
+
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(moreAll.length / pageSize));
+  const currentPageRaw = Number.parseInt(String(resolvedParams?.page || '1'), 10);
+  const currentPage = Number.isFinite(currentPageRaw)
+    ? Math.min(Math.max(currentPageRaw, 1), totalPages)
+    : 1;
+  const moreStart = (currentPage - 1) * pageSize;
+  const more = moreAll.slice(moreStart, moreStart + pageSize);
+
+  const pageWindowStart = Math.max(1, currentPage - 2);
+  const pageWindowEnd = Math.min(totalPages, pageWindowStart + 4);
+  const pageNumbers = [];
+  for (let p = pageWindowStart; p <= pageWindowEnd; p += 1) pageNumbers.push(p);
+
+  const prevHref = `/news?page=${Math.max(1, currentPage - 1)}`;
+  const nextHref = `/news?page=${Math.min(totalPages, currentPage + 1)}`;
+
   return (
-    <main className="container stack" style={{ paddingTop: 24, paddingBottom: 48 }}>
+    <main className="stack">
+      <section className="card">
+        <div className="kicker">{header.kicker || 'Hobbyist'}</div>
+        <h1>{header.title || 'News'}</h1>
+        <p className="muted">{header.description || 'The latest hobby news, releases, and announcements.'}</p>
+      </section>
 
-      {/* Page Header */}
-      <div style={{ marginBottom: 8 }}>
-        <div className="kicker">Hobbyist</div>
-        <h1 style={{ marginTop: 6 }}>News</h1>
-        <p className="muted">The latest hobby news, releases, and announcements.</p>
-      </div>
-
-      {/* Featured + Latest Layout */}
-      <div style={{
-        display: 'grid',
-        gap: 16,
-        gridTemplateColumns: '1fr',
-      }}
-        className="news-hero-grid"
-      >
-        {/* Featured article (big card) */}
-        <Link href={`/news/${FEATURED.slug}`} style={{ textDecoration: 'none' }}>
-          <div style={{
-            position: 'relative',
-            borderRadius: 18,
-            overflow: 'hidden',
-            border: '1px solid rgba(255,255,255,0.10)',
-            aspectRatio: '16/10',
-            background: 'rgba(0,0,0,0.3)',
-            cursor: 'pointer',
-          }}
-            className="featured-card"
-          >
-            {/* Image or placeholder */}
-            {FEATURED.coverImage ? (
-              <img src={FEATURED.coverImage} alt={FEATURED.title}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            ) : (
-              <PlaceholderImage />
-            )}
-
-            {/* Gradient overlay */}
-            <div style={{
-              position: 'absolute', inset: 0,
-              background: 'linear-gradient(to top, rgba(0,0,0,0.85) 40%, rgba(0,0,0,0.1) 100%)',
-            }} />
-
-            {/* Text content */}
-            <div style={{
-              position: 'absolute', bottom: 0, left: 0, right: 0,
-              padding: '20px 22px',
-            }}>
-              <div style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255,255,255,0.15)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                borderRadius: 999, padding: '4px 10px',
-                fontSize: 12, marginBottom: 10,
-                backdropFilter: 'blur(8px)',
-              }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgba(255,255,255,0.8)', display: 'inline-block' }} />
-                {FEATURED.category}
-              </div>
-              <div style={{ fontSize: 'clamp(16px, 2.2vw, 22px)', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.25, marginBottom: 8 }}>
-                {FEATURED.title}
-              </div>
-              <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
-                {formatDate(FEATURED.publishedAt)} · {FEATURED.readTime}
-              </div>
-            </div>
-          </div>
-        </Link>
-
-        {/* Latest posts list */}
-        <div style={{
-          border: '1px solid rgba(255,255,255,0.10)',
-          borderRadius: 18,
-          padding: '16px 18px',
-          background: 'rgba(255,255,255,0.03)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 0,
-        }}>
-          <div style={{
-            fontSize: 11, fontWeight: 700, letterSpacing: '0.12em',
-            textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)',
-            marginBottom: 14,
-          }}>
-            Latest Posts
-          </div>
-
-          {LATEST.map((a, i) => (
-            <Link key={a.slug} href={`/news/${a.slug}`} style={{ textDecoration: 'none' }}>
-              <div style={{
-                display: 'flex', gap: 12, alignItems: 'center',
-                padding: '12px 0',
-                borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.07)',
-              }}
-                className="latest-item"
-              >
-                {/* Thumbnail */}
-                <div style={{
-                  width: 64, height: 48, borderRadius: 10, overflow: 'hidden',
-                  background: 'rgba(0,0,0,0.25)', flexShrink: 0,
-                  border: '1px solid rgba(255,255,255,0.08)',
-                }}>
-                  {a.coverImage ? (
-                    <img src={a.coverImage} alt={a.title}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      {!articles.length ? (
+        <section className="card">
+          <h2>{emptyState.title || 'No news yet'}</h2>
+          <p className="muted">{emptyState.description || 'Publish your first news article.'}</p>
+          {emptyState?.cta?.href && emptyState?.cta?.label ? (
+            <p>
+              <Link href={emptyState.cta.href}>{emptyState.cta.label}</Link>
+            </p>
+          ) : null}
+        </section>
+      ) : (
+        <>
+          <section className="newsLayout">
+            {featured ? (
+              <article className="newsFeatureCard">
+                <Link href={`/news/${featured.slug}`} className="newsFeatureCard__frame">
+                  {featured.coverImage?.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={getMediaUrl(featured.coverImage.url)} alt={featured.title} className="newsFeatureCard__img" />
                   ) : (
-                    <PlaceholderImage style={{ fontSize: 10 }} />
+                    <div className="newsFeatureCard__placeholder">IMAGE</div>
                   )}
-                </div>
-
-                {/* Text */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{
-                    fontWeight: 650, fontSize: 14, lineHeight: 1.3,
-                    marginBottom: 4,
-                    display: '-webkit-box', WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                  }}>
-                    {a.title}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>
-                    {formatDate(a.publishedAt)} · {a.readTime}
+                </Link>
+                <div className="newsFeatureCard__meta">
+                  <span className="newsPill">{pageContent?.featuredLabel || 'Featured'}</span>
+                  <h3 className="newsFeatureCard__title">
+                    <Link href={`/news/${featured.slug}`}>{featured.title}</Link>
+                  </h3>
+                  <div className="newsMeta muted">
+                    {formatDate(featured.publishedAt) || 'May 3'}
+                    {' · '}
+                    {estimateReadMinutes(featured)} min read
                   </div>
                 </div>
+              </article>
+            ) : null}
+
+            <aside className="newsLatestCard">
+              <h2 className="newsLatestCard__heading">{pageContent?.latestLabel || 'Latest posts'}</h2>
+              <div className="newsLatestList" role="list">
+                {latest.map((article) => (
+                  <Link key={article.id} href={`/news/${article.slug}`} role="listitem" className="newsLatestItem">
+                    <div className="newsLatestItem__thumb">IMAGE</div>
+                    <div>
+                      <div className="newsLatestItem__title">{article.title}</div>
+                      <div className="newsMeta muted">
+                        {formatDate(article.publishedAt) || 'May 1'}
+                        {' · '}
+                        {estimateReadMinutes(article)} min read
+                      </div>
+                    </div>
+                  </Link>
+                ))}
               </div>
-            </Link>
-          ))}
-        </div>
-      </div>
+            </aside>
+          </section>
 
-      {/* More Articles Grid */}
-      <div style={{ marginTop: 8 }}>
-        <div style={{
-          display: 'flex', alignItems: 'center',
-          justifyContent: 'space-between', marginBottom: 16,
-        }}>
-          <h2 style={{ margin: 0 }}>More Articles</h2>
-        </div>
-
-        <div className="grid-3">
-          {MORE.map((a) => (
-            <Link key={a.slug} href={`/news/${a.slug}`} className="tile" style={{ gap: 10 }}>
-              {/* Cover image */}
-              <div style={{
-                aspectRatio: '16/9', borderRadius: 10, overflow: 'hidden',
-                background: 'rgba(0,0,0,0.2)',
-              }}>
-                {a.coverImage ? (
-                  <img src={a.coverImage} alt={a.title}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                ) : (
-                  <PlaceholderImage />
-                )}
+          {more.length ? (
+            <section className="stack">
+              <h2>{pageContent?.moreLabel || 'More articles'}</h2>
+              <div className="grid-3" role="list">
+                {more.map((article) => (
+                  <Link key={article.id} href={`/news/${article.slug}`} role="listitem" className="newsMoreCard">
+                    <div className="newsMoreCard__thumb">
+                      {article.coverImage?.url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={getMediaUrl(article.coverImage.url)} alt={article.title} className="newsMoreCard__img" />
+                      ) : (
+                        <div className="newsMoreCard__placeholder">IMAGE</div>
+                      )}
+                    </div>
+                    <div className="newsMeta muted">{article.category || 'Community'}</div>
+                    <div className="tile__title">{article.title}</div>
+                    {article.excerpt ? <div className="tile__meta muted">{article.excerpt}</div> : null}
+                    <div className="newsMeta muted">
+                      {formatDate(article.publishedAt) || 'Apr 29'}
+                      {' · '}
+                      {estimateReadMinutes(article)} min read
+                    </div>
+                  </Link>
+                ))}
               </div>
 
-              {/* Category chip */}
-              <div style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                fontSize: 12, color: 'rgba(255,255,255,0.55)',
-              }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgba(255,255,255,0.4)', display: 'inline-block' }} />
-                {a.category}
-              </div>
-
-              <div className="tile__title">{a.title}</div>
-              {a.excerpt && (
-                <div className="tile__meta muted" style={{
-                  display: '-webkit-box', WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                }}>
-                  {a.excerpt}
-                </div>
-              )}
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 'auto' }}>
-                {formatDate(a.publishedAt)} · {a.readTime}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Pagination */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        gap: 6, marginTop: 8,
-      }}>
-        <button style={{
-          width: 36, height: 36, borderRadius: '50%', display: 'flex',
-          alignItems: 'center', justifyContent: 'center',
-          border: '1px solid rgba(255,255,255,0.10)',
-          background: 'rgba(255,255,255,0.03)', cursor: 'pointer', color: 'inherit',
-          opacity: 0.4,
-        }} disabled aria-label="Previous page">
-          ←
-        </button>
-
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} style={{
-            width: 36, height: 36, borderRadius: '50%',
-            border: n === 1 ? '1px solid rgba(255,255,255,0.4)' : '1px solid rgba(255,255,255,0.10)',
-            background: n === 1 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
-            color: 'inherit', cursor: 'pointer', fontSize: 14, fontWeight: n === 1 ? 700 : 400,
-          }}>
-            {n}
-          </button>
-        ))}
-
-        <button style={{
-          width: 36, height: 36, borderRadius: '50%', display: 'flex',
-          alignItems: 'center', justifyContent: 'center',
-          border: '1px solid rgba(255,255,255,0.10)',
-          background: 'rgba(255,255,255,0.03)', cursor: 'pointer', color: 'inherit',
-        }} aria-label="Next page">
-          →
-        </button>
-      </div>
-
-      {/* Responsive styles */}
-      <style>{`
-        @media (min-width: 880px) {
-          .news-hero-grid {
-            grid-template-columns: 1.3fr 0.7fr !important;
-            align-items: start;
-          }
-        }
-        .featured-card:hover > div:last-child > div:last-child {
-          text-decoration: underline;
-        }
-        .latest-item:hover > div:last-child > div:first-child {
-          text-decoration: underline;
-        }
-      `}</style>
+              {totalPages > 1 ? (
+                <nav className="newsPager" aria-label="More articles pagination">
+                  <Link className={`newsPager__btn${currentPage === 1 ? ' is-disabled' : ''}`} href={prevHref} aria-disabled={currentPage === 1} tabIndex={currentPage === 1 ? -1 : 0}>
+                    ←
+                  </Link>
+                  {pageNumbers.map((p) => (
+                    <Link key={p} className={`newsPager__btn${p === currentPage ? ' is-active' : ''}`} href={`/news?page=${p}`}>
+                      {p}
+                    </Link>
+                  ))}
+                  <Link className={`newsPager__btn${currentPage === totalPages ? ' is-disabled' : ''}`} href={nextHref} aria-disabled={currentPage === totalPages} tabIndex={currentPage === totalPages ? -1 : 0}>
+                    →
+                  </Link>
+                </nav>
+              ) : null}
+            </section>
+          ) : null}
+        </>
+      )}
     </main>
   );
 }
