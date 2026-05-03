@@ -130,6 +130,14 @@ p { margin: 0 0 10px; }
   box-shadow: var(--shadow);
 }
 
+.hero--image .hero__copy {
+  max-width: 760px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(6, 8, 16, 0.42);
+  backdrop-filter: blur(2px);
+}
+
 .hero__copy {
   display: grid;
   gap: 12px;
@@ -280,6 +288,191 @@ p { margin: 0 0 10px; }
 
 .tile__meta {
   font-size: 13px;
+}
+
+.newsLayout {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+
+.newsFeatureCard,
+.newsLatestCard,
+.newsMoreCard {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.newsFeatureCard {
+  overflow: hidden;
+  display: grid;
+}
+
+.newsFeatureCard__frame {
+  display: block;
+  aspect-ratio: 16 / 8;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.newsFeatureCard__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.newsFeatureCard__placeholder,
+.newsMoreCard__placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.18);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+
+.newsFeatureCard__meta {
+  padding: 14px 18px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.newsPill {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.newsFeatureCard__title {
+  margin: 0;
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.newsFeatureCard__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.newsFeatureCard__title a:hover {
+  text-decoration: underline;
+}
+
+.newsMeta {
+  font-size: 14px;
+}
+
+.newsLatestCard {
+  padding: 16px 14px;
+}
+
+.newsLatestCard__heading {
+  margin: 0 0 12px;
+  font-size: 13px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.newsLatestList {
+  display: grid;
+}
+
+.newsLatestItem {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  padding: 14px 2px;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+}
+
+.newsLatestItem:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.newsLatestItem__thumb {
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.newsLatestItem__title {
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.newsMoreCard {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.newsMoreCard__thumb {
+  height: 138px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+}
+
+.newsMoreCard__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.newsPager {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.newsPager__btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.newsPager__btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.newsPager__btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .muted { color: var(--muted); }
@@ -445,6 +638,15 @@ button[disabled] { opacity: 0.6; cursor: not-allowed; }
 @media (min-width: 880px) {
   .grid-2 { grid-template-columns: 1fr 1fr; }
   .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .newsLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start;
+  }
+
+  .newsLatestItem__title {
+    font-size: 32px;
+  }
 
   .searchMenu__row {
     grid-template-columns: 260px 1fr;

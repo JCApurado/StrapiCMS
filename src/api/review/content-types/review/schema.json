@@ -26,6 +26,9 @@
       "type": "string",
       "required": true
     },
+    "category": {
+      "type": "string"
+    },
     "rating": {
       "type": "integer",
       "min": 1,
@@ -43,6 +46,15 @@
       "multiple": false,
       "allowedTypes": ["images"]
     },
+    "pros": {
+      "type": "json"
+    },
+    "cons": {
+      "type": "json"
+    },
+    "verdict": {
+      "type": "text"
+    },
     "tags": {
       "type": "relation",
       "relation": "manyToMany",
@@ -52,6 +64,12 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::users-permissions.user"
+    },
+    "bookmarks": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::bookmark.bookmark",
+      "mappedBy": "review"
     }
   }
 }

@@ -1,361 +1,272 @@
 import Link from 'next/link';
+import { getReviewsPageContent } from '../../lib/cms';
+import { normalizeCollection, strapiFetch, getMediaUrl } from '../../lib/strapi';
 
 export const metadata = { title: 'Reviews — Hobbyist' };
 
-// Placeholder data (swap for real Strapi data later)
-const CATEGORIES = [
-  { key: 'all', label: 'All' },
-  { key: 'scale-models', label: 'Scale Models' },
-  { key: 'keyboards', label: 'Keyboards' },
-  { key: 'cameras', label: 'Cameras' },
-  { key: 'tools', label: 'Tools' },
-  { key: 'paints', label: 'Paints' },
-];
-
-const TOP_RATED = [
-  { slug: 'review-top-1', title: 'Tamiya Fine Surface Primer', rating: 10, productName: 'Tamiya' },
-  { slug: 'review-top-2', title: 'Keychron Q1 Pro Keyboard', rating: 9, productName: 'Keychron' },
-  { slug: 'review-top-3', title: 'Citadel Layer Paint Set', rating: 9, productName: 'Citadel' },
-];
-
-const REVIEWS = [
-  {
-    slug: 'review-1',
-    title: 'Tamiya Fine Surface Primer: The Gold Standard for Model Prep',
-    excerpt: 'After testing dozens of primers across plastic, resin, and metal kits, Tamiya\'s Fine Surface Primer continues to be the one product every modeler should have on their shelf.',
-    productName: 'Tamiya Fine Surface Primer',
-    category: 'Paints',
-    rating: 10,
-    publishedAt: '2026-05-03T00:00:00.000Z',
-    coverImage: null,
-  },
-  {
-    slug: 'review-2',
-    title: 'Keychron Q1 Pro: A Keyboard That Feels as Good as It Looks',
-    excerpt: 'The Q1 Pro is a premium gasket-mounted mechanical keyboard that delivers an exceptional typing experience for hobbyists and professionals alike.',
-    productName: 'Keychron Q1 Pro',
-    category: 'Keyboards',
-    rating: 9,
-    publishedAt: '2026-05-02T00:00:00.000Z',
-    coverImage: null,
-  },
-  {
-    slug: 'review-3',
-    title: 'Bandai MG Gundam RX-78-2 Ver. 3.0 — Still the Best Starter Kit?',
-    excerpt: 'Nearly a decade after its release, the Ver. 3.0 remains the benchmark for Master Grade Gundam kits. We revisit it with fresh eyes.',
-    productName: 'Bandai MG RX-78-2 Ver. 3.0',
-    category: 'Scale Models',
-    rating: 8,
-    publishedAt: '2026-05-01T00:00:00.000Z',
-    coverImage: null,
-  },
-  {
-    slug: 'review-4',
-    title: 'Citadel Layer Paints: Consistent Coverage, Every Time',
-    excerpt: 'Games Workshop\'s Citadel Layer paints are a staple for miniature painters worldwide. But are they worth the premium price tag in 2026?',
-    productName: 'Citadel Layer Paint Set',
-    category: 'Paints',
-    rating: 9,
-    publishedAt: '2026-04-30T00:00:00.000Z',
-    coverImage: null,
-  },
-  {
-    slug: 'review-5',
-    title: 'Fujifilm X100VI: The Hobby Camera That Does Everything',
-    excerpt: 'Fujifilm\'s X100VI is not just a camera — it\'s a creative companion. Here\'s why hobbyist photographers are obsessing over it.',
-    productName: 'Fujifilm X100VI',
-    category: 'Cameras',
-    rating: 10,
-    publishedAt: '2026-04-29T00:00:00.000Z',
-    coverImage: null,
-  },
-];
-
 function formatDate(dateStr) {
+  if (!dateStr) return '';
   return new Date(dateStr).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 }
 
-function StarRating({ rating, outOf = 10 }) {
+function getCoverUrl(item) {
+  if (!item) return null;
+  return getMediaUrl(item?.coverImage?.url || item?.coverImage?.data?.attributes?.url);
+}
+
+function StarRating({ rating, outOf = 10, large = false }) {
   const stars = 5;
-  const filled = Math.round((rating / outOf) * stars);
+  const filled = Math.round(((rating || 0) / outOf) * stars);
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-      <span style={{ color: '#f5c542', fontSize: 14, letterSpacing: 1 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      <span style={{ color: '#f5c542', fontSize: large ? 18 : 14, letterSpacing: 2 }}>
         {'★'.repeat(filled)}
         <span style={{ color: 'rgba(255,255,255,0.2)' }}>{'★'.repeat(stars - filled)}</span>
       </span>
-      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginLeft: 2 }}>
-        {rating}/{outOf}
+      <span style={{
+        fontSize: large ? 15 : 12,
+        color: 'rgba(255,255,255,0.5)', marginLeft: 2, fontWeight: large ? 700 : 400,
+      }}>
+        {rating || 0}/{outOf}
       </span>
     </span>
   );
 }
 
-function PlaceholderImage({ style = {} }) {
+function PlaceholderImage() {
   return (
     <div style={{
       width: '100%', height: '100%',
-      background: 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
+      background: 'linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: 'rgba(255,255,255,0.2)', fontSize: 11, letterSpacing: '0.08em',
-      ...style,
+      color: 'rgba(255,255,255,0.2)', fontSize: 13, letterSpacing: '0.08em',
     }}>
       IMAGE
     </div>
   );
 }
 
-export default function ReviewsIndexPage() {
+async function getReviewsData() {
+  try {
+    const [pageContent, reviewsPayload] = await Promise.all([
+      getReviewsPageContent(),
+      strapiFetch('/api/reviews?sort=publishedAt:desc&pagination[pageSize]=20&populate[0]=coverImage&populate[1]=author'),
+    ]);
+
+    const reviews = normalizeCollection(reviewsPayload);
+    return { pageContent, reviews };
+  } catch (e) {
+    return { pageContent: null, reviews: [] };
+  }
+}
+
+export default async function ReviewsIndexPage() {
+  const { pageContent, reviews } = await getReviewsData();
+  const header = pageContent?.header || {};
+  const emptyState = pageContent?.emptyState || {};
+
+  // Find top rated (highest rating)
+  const sortedByRating = [...reviews].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const TOP_RATED = sortedByRating.slice(0, 3);
+  const LATEST = reviews;
+
+  const OUT_OF = 10;
+
   return (
     <main className="container" style={{ paddingTop: 24, paddingBottom: 48 }}>
 
       {/* Page Header */}
-      <div style={{ marginBottom: 24 }}>
-        <div className="kicker">Hobbyist</div>
-        <h1 style={{ marginTop: 6 }}>Reviews</h1>
-        <p className="muted">Honest product reviews from the Hobbyist team — tested, rated, and written for collectors.</p>
+      <div style={{
+        display: 'flex', alignItems: 'flex-start',
+        justifyContent: 'space-between', flexWrap: 'wrap',
+        gap: 16, marginBottom: 40,
+      }}>
+        <div>
+          <div className="kicker">{header.kicker || 'Hobbyist'}</div>
+          <h1 style={{ marginTop: 6, fontSize: 'clamp(32px, 5vw, 48px)' }}>{header.title || 'Reviews'}</h1>
+          <p className="muted" style={{ fontSize: 18, maxWidth: 600 }}>
+            {header.description || 'Honest, in-depth reviews of the latest kits, tools, and accessories.'}
+          </p>
+        </div>
       </div>
 
-      {/* Main Layout: Reviews List + Right Panel */}
-      <div style={{
-        display: 'grid',
-        gap: 32,
-        gridTemplateColumns: '1fr',
-        alignItems: 'start',
-      }} className="reviews-layout">
-
-        {/* Left: Reviews List */}
-        <div style={{ display: 'grid', gap: 0 }}>
-
-          {/* Category filter chips */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
-            {CATEGORIES.map((c, i) => (
-              <button key={c.key} style={{
-                padding: '7px 14px',
-                borderRadius: 999,
-                border: '1px solid rgba(255,255,255,0.10)',
-                background: i === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
-                color: 'inherit',
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: i === 0 ? 600 : 400,
-              }}>
-                {c.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Review rows */}
-          {REVIEWS.map((r, i) => (
-            <Link key={r.slug} href={`/reviews/${r.slug}`} style={{ textDecoration: 'none' }}>
-              <div style={{
-                display: 'flex',
-                gap: 18,
-                padding: '22px 0',
-                borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.08)',
-                alignItems: 'flex-start',
-              }} className="review-row">
-
-                {/* Text content */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {/* Category + byline */}
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginBottom: 8 }}>
-                    In{' '}
-                    <span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>
-                      {r.category}
-                    </span>
-                    {' '}· By Admin
-                  </div>
-
-                  {/* Title */}
-                  <div style={{
-                    fontSize: 'clamp(15px, 1.8vw, 18px)',
-                    fontWeight: 700,
-                    lineHeight: 1.3,
-                    letterSpacing: '-0.01em',
-                    marginBottom: 8,
-                  }} className="review-title">
-                    {r.title}
-                  </div>
-
-                  {/* Excerpt */}
-                  <div style={{
-                    fontSize: 14,
-                    color: 'rgba(255,255,255,0.55)',
-                    lineHeight: 1.55,
-                    marginBottom: 12,
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                  }}>
-                    {r.excerpt}
-                  </div>
-
-                  {/* Footer: rating + product + date */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                    <StarRating rating={r.rating} />
-                    <span style={{
-                      fontSize: 12, color: 'rgba(255,255,255,0.35)',
-                      borderLeft: '1px solid rgba(255,255,255,0.12)',
-                      paddingLeft: 14,
-                    }}>
-                      {r.productName}
-                    </span>
-                    <span style={{
-                      fontSize: 12, color: 'rgba(255,255,255,0.35)',
-                      borderLeft: '1px solid rgba(255,255,255,0.12)',
-                      paddingLeft: 14,
-                    }}>
-                      {formatDate(r.publishedAt)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Thumbnail */}
-                <div style={{
-                  width: 120, height: 90, flexShrink: 0,
-                  borderRadius: 12, overflow: 'hidden',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                  background: 'rgba(0,0,0,0.25)',
-                }}>
-                  {r.coverImage ? (
-                    <img src={r.coverImage} alt={r.title}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                  ) : (
-                    <PlaceholderImage />
-                  )}
-                </div>
-              </div>
-            </Link>
-          ))}
-
-          {/* Pagination */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            marginTop: 32, paddingTop: 24,
-            borderTop: '1px solid rgba(255,255,255,0.08)',
-          }}>
-            <button style={{
-              width: 36, height: 36, borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.10)',
-              background: 'rgba(255,255,255,0.03)',
-              color: 'inherit', cursor: 'pointer', opacity: 0.4,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }} disabled>←</button>
-
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} style={{
-                width: 36, height: 36, borderRadius: '50%',
-                border: n === 1 ? '1px solid rgba(255,255,255,0.4)' : '1px solid rgba(255,255,255,0.10)',
-                background: n === 1 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.03)',
-                color: 'inherit', cursor: 'pointer',
-                fontSize: 14, fontWeight: n === 1 ? 700 : 400,
-              }}>{n}</button>
-            ))}
-
-            <button style={{
-              width: 36, height: 36, borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.10)',
-              background: 'rgba(255,255,255,0.03)',
-              color: 'inherit', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>→</button>
-          </div>
+      {reviews.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>⭐️</div>
+          <h3>{emptyState.title || 'No reviews yet'}</h3>
+          <p className="muted">{emptyState.description || 'Check back later for our latest product reviews!'}</p>
+          {emptyState?.cta?.href && emptyState?.cta?.label && (
+            <div style={{ marginTop: 16 }}>
+              <Link className="btn btn--primary" href={emptyState.cta.href}>{emptyState.cta.label}</Link>
+            </div>
+          )}
         </div>
+      ) : (
+        <div style={{
+          display: 'grid', gap: 32,
+        }} className="reviews-layout">
 
-        {/* Right Panel */}
-        <aside style={{ display: 'grid', gap: 20 }} className="reviews-aside">
-
-          {/* Top Rated */}
-          <div style={{
-            border: '1px solid rgba(255,255,255,0.10)',
-            borderRadius: 16, padding: '16px 18px',
-            background: 'rgba(255,255,255,0.03)',
-          }}>
+          {/* Left: Latest Reviews Feed */}
+          <div style={{ display: 'grid', gap: 24 }}>
             <div style={{
-              fontSize: 11, fontWeight: 700, letterSpacing: '0.12em',
-              textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)',
-              marginBottom: 14,
+              fontSize: 12, fontWeight: 700, letterSpacing: '0.1em',
+              textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)',
+              marginBottom: 8,
             }}>
-              ★ Top Rated
+              Latest Reviews
             </div>
 
-            {TOP_RATED.map((r, i) => (
-              <Link key={r.slug} href={`/reviews/${r.slug}`} style={{ textDecoration: 'none' }}>
-                <div style={{
-                  display: 'flex', gap: 10, alignItems: 'center',
-                  padding: '10px 0',
-                  borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.07)',
-                }} className="top-rated-item">
+            {LATEST.map(review => (
+              <Link key={review.id} href={`/reviews/${review.slug}`} style={{ textDecoration: 'none' }}>
+                <article style={{
+                  display: 'flex', gap: 20,
+                  padding: 24, borderRadius: 20,
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  transition: 'background 0.2s',
+                }} className="review-card">
+
+                  {/* Thumbnail */}
                   <div style={{
-                    width: 28, height: 28, borderRadius: '50%',
-                    background: 'rgba(245,197,66,0.12)',
-                    border: '1px solid rgba(245,197,66,0.25)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 12, fontWeight: 700, color: '#f5c542', flexShrink: 0,
-                  }}>
-                    {i + 1}
+                    width: 140, height: 140, borderRadius: 12, flexShrink: 0,
+                    overflow: 'hidden', background: 'rgba(0,0,0,0.25)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                  }} className="review-thumb">
+                    {getCoverUrl(review) ? (
+                      <img src={getCoverUrl(review)} alt={review.title}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    ) : (
+                      <PlaceholderImage />
+                    )}
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+
+                  {/* Content */}
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+
+                    {/* Category + Date */}
                     <div style={{
-                      fontSize: 13, fontWeight: 600, lineHeight: 1.3,
-                      marginBottom: 2,
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8,
+                      fontSize: 12, color: 'rgba(255,255,255,0.4)',
                     }}>
-                      {r.title}
+                      <span style={{
+                        padding: '2px 8px', borderRadius: 999,
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        background: 'rgba(255,255,255,0.03)',
+                        textTransform: 'uppercase', letterSpacing: '0.05em',
+                      }}>
+                        {review.category || 'Review'}
+                      </span>
+                      <span>·</span>
+                      <span>{formatDate(review.publishedAt)}</span>
                     </div>
-                    <StarRating rating={r.rating} />
+
+                    <h3 style={{
+                      fontSize: 20, fontWeight: 700, lineHeight: 1.3,
+                      letterSpacing: '-0.01em', marginBottom: 12,
+                    }}>
+                      {review.title}
+                    </h3>
+
+                    <p style={{
+                      fontSize: 14, color: 'rgba(255,255,255,0.5)',
+                      lineHeight: 1.5, marginBottom: 16,
+                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden', flex: 1,
+                    }}>
+                      {review.summary || review.excerpt}
+                    </p>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{
+                        fontSize: 16, fontWeight: 800, color: '#f5c542',
+                        background: 'rgba(245,197,66,0.1)', padding: '4px 10px',
+                        borderRadius: 8, border: '1px solid rgba(245,197,66,0.2)',
+                      }}>
+                        {review.rating || 0}<span style={{ fontSize: 12, color: 'rgba(245,197,66,0.5)' }}>/{OUT_OF}</span>
+                      </div>
+                      <StarRating rating={review.rating} outOf={OUT_OF} />
+                    </div>
                   </div>
-                </div>
+
+                </article>
               </Link>
             ))}
           </div>
 
-          {/* Browse by Category */}
-          <div style={{
-            border: '1px solid rgba(255,255,255,0.10)',
-            borderRadius: 16, padding: '16px 18px',
-            background: 'rgba(255,255,255,0.03)',
-          }}>
-            <div style={{
-              fontSize: 11, fontWeight: 700, letterSpacing: '0.12em',
-              textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)',
-              marginBottom: 14,
-            }}>
-              Browse by Category
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {CATEGORIES.filter(c => c.key !== 'all').map((c) => (
-                <button key={c.key} style={{
-                  padding: '6px 12px', borderRadius: 999,
-                  border: '1px solid rgba(255,255,255,0.10)',
-                  background: 'rgba(255,255,255,0.03)',
-                  color: 'rgba(255,255,255,0.7)',
-                  cursor: 'pointer', fontSize: 12,
+          {/* Right: Top Rated Sidebar */}
+          {TOP_RATED.length > 0 && (
+            <aside style={{ display: 'grid', gap: 24, alignContent: 'start' }}>
+              <div style={{
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: 20, padding: '24px',
+                background: 'rgba(255,255,255,0.02)',
+              }}>
+                <div style={{
+                  fontSize: 11, fontWeight: 700, letterSpacing: '0.12em',
+                  textTransform: 'uppercase', color: '#f5c542',
+                  marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8,
                 }}>
-                  {c.label}
-                </button>
-              ))}
-            </div>
-          </div>
+                  <span style={{ fontSize: 16 }}>🏆</span> {pageContent?.topRatedLabel || 'Top Rated'}
+                </div>
 
-        </aside>
-      </div>
+                <div style={{ display: 'grid', gap: 20 }}>
+                  {TOP_RATED.map((review, i) => (
+                    <Link key={review.id} href={`/reviews/${review.slug}`} style={{ textDecoration: 'none' }}>
+                      <div style={{
+                        display: 'flex', gap: 12, alignItems: 'center',
+                        paddingTop: i === 0 ? 0 : 20,
+                        borderTop: i === 0 ? 'none' : '1px solid rgba(255,255,255,0.06)',
+                      }} className="top-rated-item">
+                        {/* Number */}
+                        <div style={{
+                          width: 28, height: 28, borderRadius: '50%',
+                          background: 'rgba(245,197,66,0.1)',
+                          border: '1px solid rgba(245,197,66,0.2)',
+                          color: '#f5c542', fontSize: 13, fontWeight: 800,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          flexShrink: 0,
+                        }}>
+                          {i + 1}
+                        </div>
+                        {/* Info */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{
+                            fontSize: 14, fontWeight: 600, lineHeight: 1.3,
+                            marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                          }} className="top-rated-title">
+                            {review.productName || review.title}
+                          </div>
+                          <StarRating rating={review.rating} outOf={OUT_OF} />
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </aside>
+          )}
 
-      {/* Responsive styles */}
+        </div>
+      )}
+
       <style>{`
-        @media (min-width: 880px) {
-          .reviews-layout {
-            grid-template-columns: 1fr 280px !important;
-          }
+        @media (min-width: 900px) {
+          .reviews-layout { grid-template-columns: 1fr 320px !important; }
         }
-        .review-row:hover .review-title {
-          text-decoration: underline;
+        @media (max-width: 899px) {
+          .reviews-layout { grid-template-columns: 1fr !important; }
         }
-        .top-rated-item:hover > div:last-child > div:first-child {
+        @media (max-width: 600px) {
+          .review-card { flex-direction: column !important; padding: 16px !important; }
+          .review-thumb { width: 100% !important; height: 180px !important; }
+        }
+        .review-card:hover {
+          background: rgba(255,255,255,0.05) !important;
+          border-color: rgba(255,255,255,0.1) !important;
+        }
+        .top-rated-item:hover .top-rated-title {
           text-decoration: underline;
         }
       `}</style>

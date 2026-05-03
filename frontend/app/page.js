@@ -31,14 +31,21 @@ async function getHomeData() {
 
 export default async function HomePage() {
   const data = await getHomeData();
+  const landing = data.landingPage || {};
   const heroBlock = getHeroBlock(data.landingPage);
   const heroLinks = mapLinks(heroBlock?.links).slice(0, 2);
   const recentArticles = data.articles.slice(0, 3);
   const recentReviews = data.reviews.slice(0, 3);
   const recentCollections = data.collections.slice(0, 3);
-  const featuredArticle = data.articles[0] || null;
-  const featuredImageUrl = getMediaUrl(featuredArticle?.coverImage?.data?.attributes?.url || featuredArticle?.coverImage?.url);
   const heroImageUrl = getMediaUrl(heroBlock?.image?.data?.attributes?.url || heroBlock?.image?.url);
+  const heroStyle = heroImageUrl
+    ? {
+      backgroundImage: `linear-gradient(180deg, rgba(9, 10, 16, 0.58), rgba(9, 10, 16, 0.80)), url(${heroImageUrl})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat',
+    }
+    : undefined;
 
   return (
     <main className="stack">
@@ -49,7 +56,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section className="hero">
+      <section className={`hero${heroImageUrl ? ' hero--image' : ''}`} style={heroStyle}>
         <div className="hero__copy">
           <div className="kicker">{data.landingPage?.title || 'Landing Page'}</div>
           <h1>{heroBlock?.heading || 'Discover the latest releases, builds, and collections'}</h1>
@@ -84,35 +91,13 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="hero__media">
-          <div className="mediaCard">
-            <div className="mediaCard__frame">
-              {heroImageUrl || featuredImageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img alt="" src={heroImageUrl || featuredImageUrl} className="mediaCard__img" />
-              ) : (
-                <div className="mediaCard__placeholder">Featured content</div>
-              )}
-            </div>
-            <div className="mediaCard__meta">
-              <div className="muted">Featured news</div>
-              {featuredArticle ? (
-                <Link href={`/news/${featuredArticle.slug}`} className="mediaCard__title">
-                  {featuredArticle.title}
-                </Link>
-              ) : (
-                <div className="mediaCard__title">Publish your first article in Strapi</div>
-              )}
-            </div>
-          </div>
-        </div>
       </section>
 
       <section className="stack">
         <div className="stack">
-          <h2>Latest news</h2>
+          <h2>{landing.latestNewsTitle || 'Latest news'}</h2>
           {recentArticles.length === 0 ? (
-            <p className="muted">No news yet.</p>
+            <p className="muted">{landing.latestNewsEmptyText || 'No news yet.'}</p>
           ) : (
             <div className="grid-3" role="list">
               {recentArticles.map((a) => (
@@ -124,14 +109,14 @@ export default async function HomePage() {
             </div>
           )}
           <p>
-            <Link href="/news">View all news</Link>
+            <Link href={landing.latestNewsCtaHref || '/news'}>{landing.latestNewsCtaLabel || 'View all news'}</Link>
           </p>
         </div>
 
         <div className="stack">
-          <h2>Latest reviews</h2>
+          <h2>{landing.latestReviewsTitle || 'Latest reviews'}</h2>
           {recentReviews.length === 0 ? (
-            <p className="muted">No reviews yet.</p>
+            <p className="muted">{landing.latestReviewsEmptyText || 'No reviews yet.'}</p>
           ) : (
             <div className="grid-3" role="list">
               {recentReviews.map((r) => (
@@ -143,14 +128,14 @@ export default async function HomePage() {
             </div>
           )}
           <p>
-            <Link href="/reviews">View all reviews</Link>
+            <Link href={landing.latestReviewsCtaHref || '/reviews'}>{landing.latestReviewsCtaLabel || 'View all reviews'}</Link>
           </p>
         </div>
 
         <div className="stack">
-          <h2>Latest collections</h2>
+          <h2>{landing.latestCollectionsTitle || 'Latest collections'}</h2>
           {recentCollections.length === 0 ? (
-            <p className="muted">No collections yet.</p>
+            <p className="muted">{landing.latestCollectionsEmptyText || 'No collections yet.'}</p>
           ) : (
             <div className="grid-3" role="list">
               {recentCollections.map((c) => (
@@ -162,16 +147,16 @@ export default async function HomePage() {
             </div>
           )}
           <p>
-            <Link href="/collections">Browse collections</Link>
+            <Link href={landing.latestCollectionsCtaHref || '/collections'}>{landing.latestCollectionsCtaLabel || 'Browse collections'}</Link>
           </p>
         </div>
 
         <div className="card">
-          <h3>Post yours</h3>
-          <p className="muted">Sign in to post your collection and review other collections.</p>
+          <h3>{landing.postCardTitle || 'Post yours'}</h3>
+          <p className="muted">{landing.postCardDescription || 'Sign in to post your collection and review other collections.'}</p>
           <div className="hero__actions">
-            <Link className="btn btn--secondary" href="/account">Go to account</Link>
-            <Link className="btn btn--primary" href="/collections/new">Post a collection</Link>
+            <Link className="btn btn--secondary" href={landing.postCardAccountCtaHref || '/account'}>{landing.postCardAccountCtaLabel || 'Go to account'}</Link>
+            <Link className="btn btn--primary" href={landing.postCardCollectionCtaHref || '/collections/new'}>{landing.postCardCollectionCtaLabel || 'Post a collection'}</Link>
           </div>
         </div>
       </section>

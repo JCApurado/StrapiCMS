@@ -1,79 +1,34 @@
 import Link from 'next/link';
+import { normalizeCollection, strapiFetch, getMediaUrl } from '../../../lib/strapi';
+import { getJwtFromCookies } from '../../../lib/server-auth';
 
-export const metadata = { title: 'Collection — Hobbyist' };
+export async function generateMetadata({ params }) {
+  const resolvedParams = await params;
+  return { title: `${resolvedParams?.slug || 'Collection'} — Hobbyist` };
+}
 
-// Placeholder data (swap for real Strapi data later)
-const COLLECTION = {
-  slug: 'my-gundam-builds',
-  title: 'My Gundam Builds',
-  username: 'john_doe',
-  itemCount: 3,
-  createdAt: '2026-05-03T00:00:00.000Z',
-};
-
-const ITEMS = [
-  {
-    id: 1,
-    type: 'article', // or 'review'
-    slug: 'top-10-gundam-tools',
-    title: 'Top 10 Must-Have Tools for Gundam Model Builders',
-    excerpt: 'From nippers to panel liners — these are the tools every builder swears by. We break down each one and explain exactly why it matters.',
-    category: 'Guides',
-    author: 'Admin',
-    publishedAt: '2026-05-03T00:00:00.000Z',
-    coverImage: null,
-    rating: null,
-  },
-  {
-    id: 2,
-    type: 'review',
-    slug: 'tamiya-fine-primer-review',
-    title: 'Tamiya Fine Surface Primer: The Gold Standard for Model Prep',
-    excerpt: 'After testing dozens of primers across plastic, resin, and metal kits, Tamiya\'s Fine Surface Primer continues to be the one product every modeler needs.',
-    category: 'Paints',
-    author: 'Admin',
-    publishedAt: '2026-05-02T00:00:00.000Z',
-    coverImage: null,
-    rating: 10,
-  },
-  {
-    id: 3,
-    type: 'article',
-    slug: 'weathering-techniques',
-    title: 'Weathering Techniques That Actually Look Realistic',
-    excerpt: 'Chipping, washes, dry brushing — we walk through the most effective techniques to make your builds look battle-worn and authentic.',
-    category: 'Techniques',
-    author: 'Admin',
-    publishedAt: '2026-05-01T00:00:00.000Z',
-    coverImage: null,
-    rating: null,
-  },
-];
-
-const COMMENTS = [
-  {
-    id: 1,
-    username: 'maria_builds',
-    text: 'Amazing collection! The Tamiya primer review is exactly what I needed.',
-    createdAt: '2026-05-03T02:00:00.000Z',
-  },
-  {
-    id: 2,
-    username: 'keeb_lover',
-    text: 'Saved this! The weathering article is 🔥',
-    createdAt: '2026-05-03T03:00:00.000Z',
-  },
-];
-
-const IS_LOGGED_IN = false; // replace with real auth check later
+async function getCollectionData(slug) {
+  try {
+    const [collectionPayload, jwt] = await Promise.all([
+      strapiFetch(`/api/collections?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[0]=owner&populate[1]=articles.coverImage&populate[2]=articles.author&populate[3]=reviews.coverImage&populate[4]=reviews.author`),
+      getJwtFromCookies()
+    ]);
+    const collections = normalizeCollection(collectionPayload);
+    return { collection: collections[0] || null, isLoggedIn: Boolean(jwt) };
+  } catch {
+    return { collection: null, isLoggedIn: false };
+  }
+}
 
 function formatDate(dateStr) {
+  if (!dateStr) return '';
   return new Date(dateStr).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric',
   });
 }
 
 function timeAgo(dateStr) {
+  if (!dateStr) return '';
   const diff = Date.now() - new Date(dateStr).getTime();
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -82,9 +37,14 @@ function timeAgo(dateStr) {
   return `${days}d ago`;
 }
 
+function getCoverUrl(item) {
+  if (!item) return null;
+  return getMediaUrl(item?.coverImage?.url || item?.coverImage?.data?.attributes?.url);
+}
+
 function StarRating({ rating, outOf = 10 }) {
   const stars = 5;
-  const filled = Math.round((rating / outOf) * stars);
+  const filled = Math.round(((rating || 0) / outOf) * stars);
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
       <span style={{ color: '#f5c542', fontSize: 13 }}>
@@ -92,7 +52,7 @@ function StarRating({ rating, outOf = 10 }) {
         <span style={{ color: 'rgba(255,255,255,0.2)' }}>{'★'.repeat(stars - filled)}</span>
       </span>
       <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', marginLeft: 2 }}>
-        {rating}/{outOf}
+        {rating || 0}/{outOf}
       </span>
     </span>
   );
@@ -111,7 +71,47 @@ function PlaceholderImage() {
   );
 }
 
-export default function CollectionDetailPage({ params }) {
+export default async function CollectionDetailPage({ params }) {
+  const resolvedParams = await params;
+  const { collection: COLLECTION, isLoggedIn: IS_LOGGED_IN } = await getCollectionData(resolvedParams.slug);
+
+  if (!COLLECTION) {
+    return (
+      <main className="container card" style={{ paddingTop: 24, paddingBottom: 48, maxWidth: 780 }}>
+        <Link href="/collections" style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 28 }}>
+          ← All Collections
+        </Link>
+        <h1>Collection not found</h1>
+        <p className="muted">This collection does not exist or has not been published yet.</p>
+      </main>
+    );
+  }
+
+  // Combine articles and reviews, then sort by published date
+  const rawArticles = Array.isArray(COLLECTION.articles) ? COLLECTION.articles : [];
+  const rawReviews = Array.isArray(COLLECTION.reviews) ? COLLECTION.reviews : [];
+
+  const mixedItems = [
+    ...rawArticles.map(a => ({ ...a, type: 'article' })),
+    ...rawReviews.map(r => ({ ...r, type: 'review' }))
+  ].sort((a, b) => new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime());
+
+  // Hardcoded comments for now since there isn't a comments schema
+  const COMMENTS = [
+    {
+      id: 1,
+      username: 'maria_builds',
+      text: 'Amazing collection! The Tamiya primer review is exactly what I needed.',
+      createdAt: '2026-05-03T02:00:00.000Z',
+    },
+    {
+      id: 2,
+      username: 'keeb_lover',
+      text: 'Saved this! The weathering article is 🔥',
+      createdAt: '2026-05-03T03:00:00.000Z',
+    },
+  ];
+
   return (
     <main className="container" style={{ paddingTop: 24, paddingBottom: 48, maxWidth: 780 }}>
 
@@ -135,12 +135,12 @@ export default function CollectionDetailPage({ params }) {
             fontWeight: 700, fontSize: 16, flexShrink: 0,
             color: 'rgba(255,255,255,0.8)',
           }}>
-            {COLLECTION.username[0].toUpperCase()}
+            {COLLECTION.owner?.username?.[0]?.toUpperCase() || 'U'}
           </div>
           <div>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>{COLLECTION.username}</div>
+            <div style={{ fontWeight: 600, fontSize: 15 }}>{COLLECTION.owner?.username || 'user'}</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
-              {formatDate(COLLECTION.createdAt)} · {COLLECTION.itemCount} items
+              {formatDate(COLLECTION.publishedAt)} · {mixedItems.length} items
             </div>
           </div>
         </div>
@@ -149,11 +149,14 @@ export default function CollectionDetailPage({ params }) {
         <h1 style={{ fontSize: 'clamp(24px, 3vw, 32px)', marginBottom: 0 }}>
           {COLLECTION.title}
         </h1>
+        {COLLECTION.description && (
+          <p className="muted" style={{ marginTop: 12 }}>{COLLECTION.description}</p>
+        )}
       </div>
 
       {/* Items List */}
       <div style={{ display: 'grid', gap: 0 }}>
-        {ITEMS.map((item, i) => (
+        {mixedItems.map((item, i) => (
           <div key={item.id}>
             <Link href={`/${item.type === 'article' ? 'news' : 'reviews'}/${item.slug}`}
               style={{ textDecoration: 'none' }}>
@@ -166,7 +169,7 @@ export default function CollectionDetailPage({ params }) {
                 {/* Text */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   {/* Type badge + category + author */}
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.40)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.40)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span style={{
                       padding: '2px 8px', borderRadius: 999,
                       border: '1px solid rgba(255,255,255,0.12)',
@@ -176,8 +179,8 @@ export default function CollectionDetailPage({ params }) {
                     }}>
                       {item.type === 'review' ? '★ Review' : '📰 Article'}
                     </span>
-                    <span>In <span style={{ color: 'rgba(255,255,255,0.65)', fontWeight: 600 }}>{item.category}</span></span>
-                    <span>· By {item.author}</span>
+                    {item.category && <span>In <span style={{ color: 'rgba(255,255,255,0.65)', fontWeight: 600 }}>{item.category}</span></span>}
+                    <span>· By {item.author?.username || 'Admin'}</span>
                   </div>
 
                   {/* Title */}
@@ -196,16 +199,16 @@ export default function CollectionDetailPage({ params }) {
                     display: '-webkit-box', WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical', overflow: 'hidden',
                   }}>
-                    {item.excerpt}
+                    {item.excerpt || item.summary}
                   </div>
 
                   {/* Footer */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    {item.rating !== null && <StarRating rating={item.rating} />}
+                    {item.rating !== null && item.rating !== undefined && <StarRating rating={item.rating} />}
                     <span style={{
                       fontSize: 12, color: 'rgba(255,255,255,0.35)',
-                      borderLeft: item.rating !== null ? '1px solid rgba(255,255,255,0.12)' : 'none',
-                      paddingLeft: item.rating !== null ? 12 : 0,
+                      borderLeft: (item.rating !== null && item.rating !== undefined) ? '1px solid rgba(255,255,255,0.12)' : 'none',
+                      paddingLeft: (item.rating !== null && item.rating !== undefined) ? 12 : 0,
                     }}>
                       {formatDate(item.publishedAt)}
                     </span>
@@ -219,8 +222,8 @@ export default function CollectionDetailPage({ params }) {
                   border: '1px solid rgba(255,255,255,0.08)',
                   background: 'rgba(0,0,0,0.25)',
                 }}>
-                  {item.coverImage ? (
-                    <img src={item.coverImage} alt={item.title}
+                  {getCoverUrl(item) ? (
+                    <img src={getCoverUrl(item)} alt={item.title}
                       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   ) : (
                     <PlaceholderImage />
