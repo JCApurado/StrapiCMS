@@ -11,11 +11,18 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "title": {
-      "type": "string"
+    "header": {
+      "type": "component",
+      "repeatable": false,
+      "component": "layout.page-header"
     },
-    "description": {
-      "type": "text"
+    "emptyState": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.empty-state"
+    },
+    "topRatedLabel": {
+      "type": "string"
     }
   }
 }

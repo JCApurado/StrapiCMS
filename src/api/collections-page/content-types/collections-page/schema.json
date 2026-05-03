@@ -11,11 +11,23 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "title": {
-      "type": "string"
+    "header": {
+      "type": "component",
+      "repeatable": false,
+      "component": "layout.page-header"
     },
-    "description": {
-      "type": "text"
+    "emptyState": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.empty-state"
+    },
+    "loginPrompt": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.link"
+    },
+    "searchPlaceholder": {
+      "type": "string"
     }
   }
 }

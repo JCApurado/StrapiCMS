@@ -1,0 +1,22 @@
+{
+  "collectionName": "components_shared_empty_states",
+  "info": {
+    "displayName": "Empty State",
+    "description": "Content to display when a list is empty"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "description": {
+      "type": "text"
+    },
+    "cta": {
+      "type": "component",
+      "repeatable": false,
+      "component": "shared.link"
+    }
+  }
+}
