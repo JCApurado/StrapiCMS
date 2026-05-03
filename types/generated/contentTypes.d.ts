@@ -610,17 +610,15 @@ export interface ApiCollectionsPageCollectionsPage
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    emptyState: Schema.Attribute.Component<'shared.empty-state', false>;
-    header: Schema.Attribute.Component<'shared.page-header', false>;
+    description: Schema.Attribute.Text;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
       'api::collections-page.collections-page'
     > &
       Schema.Attribute.Private;
-    loginPrompt: Schema.Attribute.Component<'shared.link', false>;
     publishedAt: Schema.Attribute.DateTime;
-    searchPlaceholder: Schema.Attribute.String;
+    title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -721,18 +719,15 @@ export interface ApiNewsPageNewsPage extends Struct.SingleTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    emptyState: Schema.Attribute.Component<'shared.empty-state', false>;
-    featuredLabel: Schema.Attribute.String;
-    header: Schema.Attribute.Component<'shared.page-header', false>;
-    latestLabel: Schema.Attribute.String;
+    description: Schema.Attribute.Text;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
       'api::news-page.news-page'
     > &
       Schema.Attribute.Private;
-    moreLabel: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -802,8 +797,7 @@ export interface ApiReviewsPageReviewsPage extends Struct.SingleTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    emptyState: Schema.Attribute.Component<'shared.empty-state', false>;
-    header: Schema.Attribute.Component<'shared.page-header', false>;
+    description: Schema.Attribute.Text;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -811,7 +805,7 @@ export interface ApiReviewsPageReviewsPage extends Struct.SingleTypeSchema {
     > &
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
-    topRatedLabel: Schema.Attribute.String;
+    title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

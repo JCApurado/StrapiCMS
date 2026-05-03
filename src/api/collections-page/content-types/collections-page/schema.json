@@ -1,0 +1,21 @@
+{
+  "kind": "singleType",
+  "collectionName": "collections_pages",
+  "info": {
+    "singularName": "collections-page",
+    "pluralName": "collections-pages",
+    "displayName": "Collections Page"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    }
+  }
+}

@@ -70,18 +70,6 @@ export interface LayoutHeader extends Struct.ComponentSchema {
   };
 }
 
-export interface SharedEmptyState extends Struct.ComponentSchema {
-  collectionName: 'components_shared_empty_states';
-  info: {
-    displayName: 'Empty State';
-  };
-  attributes: {
-    cta: Schema.Attribute.Component<'shared.link', false>;
-    description: Schema.Attribute.Text;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
-  };
-}
-
 export interface SharedLink extends Struct.ComponentSchema {
   collectionName: 'components_shared_links';
   info: {
@@ -109,18 +97,6 @@ export interface SharedLogo extends Struct.ComponentSchema {
   };
 }
 
-export interface SharedPageHeader extends Struct.ComponentSchema {
-  collectionName: 'components_shared_page_headers';
-  info: {
-    displayName: 'Page Header';
-  };
-  attributes: {
-    description: Schema.Attribute.Text;
-    kicker: Schema.Attribute.String;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
-  };
-}
-
 declare module '@strapi/strapi' {
   export module Public {
     export interface ComponentSchemas {
@@ -129,10 +105,8 @@ declare module '@strapi/strapi' {
       'layout.banner': LayoutBanner;
       'layout.footer': LayoutFooter;
       'layout.header': LayoutHeader;
-      'shared.empty-state': SharedEmptyState;
       'shared.link': SharedLink;
       'shared.logo': SharedLogo;
-      'shared.page-header': SharedPageHeader;
     }
   }
 }

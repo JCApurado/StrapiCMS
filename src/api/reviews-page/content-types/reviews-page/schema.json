@@ -1,0 +1,21 @@
+{
+  "kind": "singleType",
+  "collectionName": "reviews_pages",
+  "info": {
+    "singularName": "reviews-page",
+    "pluralName": "reviews-pages",
+    "displayName": "Reviews Page"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    }
+  }
+}
