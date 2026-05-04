@@ -15,18 +15,24 @@ module.exports = createCoreController('api::collection.collection', ({ strapi })
 
 		const requestBody = ctx.request.body || {};
 		const data = requestBody.data || {};
+		const { items, owner, ...safeData } = data;
 
-		const publishedAt = data.publishedAt || new Date().toISOString();
+		const publishedAt = safeData.publishedAt || new Date().toISOString();
 
-		ctx.request.body = {
-			...requestBody,
+		const created = await strapi.entityService.create('api::collection.collection', {
 			data: {
-				...data,
+				...safeData,
 				owner: userId,
 				publishedAt,
 			},
-		};
+			populate: {
+				owner: { fields: ['id', 'documentId', 'username'] },
+				articles: { populate: ['coverImage', 'author'] },
+				reviews: { populate: ['coverImage', 'author'] },
+				coverImage: true,
+			},
+		});
 
-		return await super.create(ctx);
+		return this.transformResponse(created);
 	},
 }));
