@@ -15,15 +15,19 @@ module.exports = createCoreController('api::collection-review.collection-review'
 
 		const requestBody = ctx.request.body || {};
 		const data = requestBody.data || {};
+		const { reviewer, ...safeData } = data;
 
-		ctx.request.body = {
-			...requestBody,
+		const created = await strapi.entityService.create('api::collection-review.collection-review', {
 			data: {
-				...data,
+				...safeData,
 				reviewer: userId,
 			},
-		};
+			populate: {
+				collection: true,
+				reviewer: { fields: ['id', 'documentId', 'username'] },
+			},
+		});
 
-		return await super.create(ctx);
+		return this.transformResponse(created);
 	},
 }));

@@ -55,9 +55,17 @@ module.exports = {
       'api::collection-review.collection-review.findOne',
       'api::tag.tag.find',
       'api::tag.tag.findOne',
+      'api::comment.comment.find',
+      'api::comment.comment.findOne',
+      'api::reaction.reaction.find',
+      'api::reaction.reaction.findOne',
     ];
 
-    await ensurePermissions(publicRole.id, readOnlyActions);
+    await ensurePermissions(publicRole.id, [
+      ...readOnlyActions,
+      'plugin::users-permissions.user.find',
+      'plugin::users-permissions.user.findOne',
+    ]);
     await ensurePermissions(authenticatedRole.id, [
       ...readOnlyActions,
       'api::collection.collection.create',
@@ -66,6 +74,11 @@ module.exports = {
       'api::collection-review.collection-review.create',
       'api::collection-review.collection-review.update',
       'api::collection-review.collection-review.delete',
+      'api::comment.comment.create',
+      'api::reaction.reaction.toggle',
+      'plugin::upload.content-api.upload',
+      'plugin::users-permissions.user.find',
+      'plugin::users-permissions.user.findOne',
     ]);
 
     await ensurePermissions(authorRole.id, [
@@ -76,6 +89,9 @@ module.exports = {
       'api::review.review.create',
       'api::review.review.update',
       'api::review.review.delete',
+      'plugin::upload.content-api.upload',
+      'plugin::users-permissions.user.find',
+      'plugin::users-permissions.user.findOne',
     ]);
 
     // Seed/update all single types with frontend-expected content.

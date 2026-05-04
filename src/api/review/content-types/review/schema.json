@@ -70,6 +70,14 @@
       "relation": "oneToMany",
       "target": "api::bookmark.bookmark",
       "mappedBy": "review"
+    },
+    "likesCount": {
+      "type": "integer",
+      "default": 0
+    },
+    "dislikesCount": {
+      "type": "integer",
+      "default": 0
     }
   }
 }

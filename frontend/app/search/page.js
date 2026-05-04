@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { normalizeCollection, strapiFetch } from '../../lib/strapi';
+import { getMediaUrl, normalizeCollection, strapiFetch } from '../../lib/strapi';
+import { getJwtFromCookies } from '../../lib/server-auth';
 
 const ALLOWED_TYPES = ['news', 'reviews', 'collections'];
 
@@ -33,26 +34,32 @@ function buildEndpoint(type, query, sort) {
 
   if (type === 'news') {
     params.set('sort', `publishedAt:${direction}`);
+    params.set('populate', 'coverImage');
     addOrFilters(params, ['title', 'excerpt'], query);
     return `/api/articles?${params.toString()}`;
   }
 
   if (type === 'reviews') {
     params.set('sort', `publishedAt:${direction}`);
+    params.set('populate', 'coverImage');
     addOrFilters(params, ['title', 'summary', 'productName'], query);
     return `/api/reviews?${params.toString()}`;
   }
 
   // collections
   params.set('sort', `publishedAt:${direction}`);
+  params.set('populate[0]', 'owner');
+  params.set('populate[1]', 'items.image');
   addOrFilters(params, ['title', 'description'], query);
   return `/api/collections?${params.toString()}`;
 }
 
 export default async function SearchPage({ searchParams }) {
-  const q = (searchParams?.q || '').trim();
-  const types = parseTypes(searchParams?.types);
-  const sort = normalizeSort(searchParams?.sort);
+  const resolvedSearchParams = await searchParams;
+  const q = (resolvedSearchParams?.q || '').trim();
+  const types = parseTypes(resolvedSearchParams?.types);
+  const sort = normalizeSort(resolvedSearchParams?.sort);
+  const jwt = await getJwtFromCookies();
 
   if (!q) {
     return (
@@ -71,7 +78,7 @@ export default async function SearchPage({ searchParams }) {
     const results = await Promise.all(
       types.map(async (t) => {
         const endpoint = buildEndpoint(t, q, effectiveSort);
-        const payload = await strapiFetch(endpoint);
+        const payload = await strapiFetch(endpoint, { token: jwt });
         return [t, normalizeCollection(payload)];
       })
     );
@@ -95,8 +102,13 @@ export default async function SearchPage({ searchParams }) {
             <div className="grid-3" role="list">
               {byType.news.map((a) => (
                 <Link key={a.id} role="listitem" className="tile" href={`/news/${a.slug}`}>
-                  <div className="tile__title">{a.title}</div>
-                  {a.excerpt ? <div className="tile__meta muted">{a.excerpt}</div> : null}
+                  <div className="tile__cover">
+                    <img src={getMediaUrl(a.coverImage?.url)} alt="" className="tile__img" />
+                  </div>
+                  <div className="tile__content">
+                    <div className="tile__title">{a.title}</div>
+                    {a.excerpt ? <div className="tile__meta muted">{a.excerpt}</div> : null}
+                  </div>
                 </Link>
               ))}
             </div>
@@ -113,8 +125,13 @@ export default async function SearchPage({ searchParams }) {
             <div className="grid-3" role="list">
               {byType.reviews.map((r) => (
                 <Link key={r.id} role="listitem" className="tile" href={`/reviews/${r.slug}`}>
-                  <div className="tile__title">{r.title}</div>
-                  {r.productName ? <div className="tile__meta muted">Product: {r.productName}</div> : null}
+                  <div className="tile__cover">
+                    <img src={getMediaUrl(r.coverImage?.url)} alt="" className="tile__img" />
+                  </div>
+                  <div className="tile__content">
+                    <div className="tile__title">{r.title}</div>
+                    {r.productName ? <div className="tile__meta muted">Product: {r.productName}</div> : null}
+                  </div>
                 </Link>
               ))}
             </div>
@@ -129,12 +146,23 @@ export default async function SearchPage({ searchParams }) {
           <h2>Collections</h2>
           {byType.collections?.length ? (
             <div className="grid-3" role="list">
-              {byType.collections.map((c) => (
-                <Link key={c.id} role="listitem" className="tile" href={`/collections/${c.slug}`}>
-                  <div className="tile__title">{c.title}</div>
-                  {c.description ? <div className="tile__meta muted">{c.description}</div> : null}
-                </Link>
-              ))}
+              {byType.collections.map((c) => {
+                const firstImage = c.items?.[0]?.image;
+                return (
+                  <Link key={c.id} role="listitem" className="tile" href={`/collections/${c.slug}`}>
+                    <div className="tile__cover">
+                      <img src={getMediaUrl(firstImage?.url)} alt="" className="tile__img" />
+                    </div>
+                    <div className="tile__content">
+                      <div className="tile__title">{c.title}</div>
+                      <div className="tile__meta muted">
+                        By {c.owner?.username || 'user'}
+                        {c.description ? ` · ${c.description}` : ''}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           ) : (
             <p className="muted">No collection results.</p>

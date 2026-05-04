@@ -1,34 +1,19 @@
 {
   "collectionName": "components_collection_collection_items",
   "info": {
-    "displayName": "Collection item",
-    "description": "A single item in a hobby collection (toy, gundam, figure, etc)."
+    "displayName": "Collection image",
+    "description": "An image with an optional caption in a user collection."
   },
   "options": {},
   "attributes": {
-    "name": {
-      "type": "string",
-      "required": true
-    },
-    "category": {
-      "type": "enumeration",
-      "enum": ["toy", "gundam", "anime-figure", "model-kit", "other"],
-      "default": "other",
-      "required": true
-    },
-    "series": {
-      "type": "string"
-    },
-    "brand": {
-      "type": "string"
-    },
-    "notes": {
-      "type": "text"
-    },
-    "images": {
+    "image": {
       "type": "media",
-      "multiple": true,
-      "allowedTypes": ["images"]
+      "multiple": false,
+      "allowedTypes": ["images"],
+      "required": true
+    },
+    "caption": {
+      "type": "string"
     }
   }
 }

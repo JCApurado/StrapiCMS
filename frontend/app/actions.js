@@ -1,18 +1,9 @@
 'use server'
 
 import { cookies } from 'next/headers';
-import { strapiFetch, getStrapiUrl } from '../lib/strapi';
+import { revalidatePath } from 'next/cache';
+import { strapiFetch, normalizeEntity } from '../lib/strapi';
 import { getJwtFromCookies } from '../lib/server-auth';
-
-// Helper to get current user ID
-async function getCurrentUserId(jwt) {
-  const userRes = await fetch(`${getStrapiUrl()}/api/users/me`, {
-    headers: { Authorization: `Bearer ${jwt}` }
-  });
-  if (!userRes.ok) return null;
-  const user = await userRes.json();
-  return user?.id || null;
-}
 
 // Action to check if an item is bookmarked
 export async function checkIsBookmarked(itemType, itemId) {
@@ -20,11 +11,11 @@ export async function checkIsBookmarked(itemType, itemId) {
   if (!jwt) return { isBookmarked: false };
 
   try {
-    const userId = await getCurrentUserId(jwt);
-    if (!userId) return { isBookmarked: false };
-
-    const typeQuery = itemType === 'article' ? `filters[article][id][$eq]=${itemId}` : `filters[review][id][$eq]=${itemId}`;
-    const url = `/api/bookmarks?filters[owner][id][$eq]=${userId}&${typeQuery}`;
+    const params = new URLSearchParams();
+    params.set('me', '1');
+    params.set('itemType', itemType);
+    params.set('itemId', String(itemId));
+    const url = `/api/bookmarks?${params.toString()}`;
     
     const res = await strapiFetch(url, { token: jwt });
     const isBookmarked = res?.data && res.data.length > 0;
@@ -42,9 +33,6 @@ export async function toggleBookmark(itemType, itemId) {
   if (!jwt) return { error: 'Not authenticated' };
 
   try {
-    const userId = await getCurrentUserId(jwt);
-    if (!userId) return { error: 'Failed to get user ID' };
-
     // Check existing bookmark
     const { isBookmarked, bookmarkId } = await checkIsBookmarked(itemType, itemId);
 
@@ -58,15 +46,13 @@ export async function toggleBookmark(itemType, itemId) {
     } else {
       // Save (Create bookmark)
       const payload = {
-        data: {
-          owner: userId,
-        }
+        data: {}
       };
       
       if (itemType === 'article') {
-        payload.data.article = itemId;
+        payload.data.article = { connect: [itemId] };
       } else if (itemType === 'review') {
-        payload.data.review = itemId;
+        payload.data.review = { connect: [itemId] };
       }
 
       await strapiFetch('/api/bookmarks', {
@@ -87,14 +73,77 @@ export async function getUserBookmarks() {
   if (!jwt) return { error: 'Not authenticated' };
 
   try {
-    const userId = await getCurrentUserId(jwt);
-    if (!userId) return { error: 'Failed to get user ID' };
-
-    const url = `/api/bookmarks?filters[owner][id][$eq]=${userId}&populate[0]=article.coverImage&populate[1]=review.coverImage&sort=createdAt:desc`;
+    const url = `/api/bookmarks?me=1`;
     const res = await strapiFetch(url, { token: jwt });
     
     return { bookmarks: res?.data || [] };
   } catch (e) {
     return { error: e.message };
+  }
+}
+// Action to toggle reaction (like/dislike)
+export async function toggleReaction({ type, articleId, reviewId, collectionId, path }) {
+  const jwt = await getJwtFromCookies();
+  if (!jwt) return { error: 'Not authenticated' };
+
+  try {
+    const res = await strapiFetch('/api/reactions/toggle', {
+      method: 'POST',
+      token: jwt,
+      body: { type, articleId, reviewId, collectionId }
+    });
+    
+    if (path) revalidatePath(path);
+    return { success: true, ...res };
+  } catch (e) {
+    return { error: e.message || 'Failed to toggle reaction' };
+  }
+}
+
+// Action to add a comment
+export async function addComment({ content, articleId, reviewId, collectionId, path }) {
+  const jwt = await getJwtFromCookies();
+  if (!jwt) return { error: 'Not authenticated' };
+
+  try {
+    const data = { content };
+    if (articleId) data.article = articleId;
+    if (reviewId) data.review = reviewId;
+    if (collectionId) data.collection = collectionId;
+
+    const res = await strapiFetch('/api/comments', {
+      method: 'POST',
+      token: jwt,
+      body: { data }
+    });
+    
+    if (path) revalidatePath(path);
+    const normalized = normalizeEntity(res.data);
+    return { success: true, data: normalized };
+  } catch (e) {
+    return { error: e.message || 'Failed to post comment' };
+  }
+}
+
+// Action to update user profile
+export async function updateUserProfile(data) {
+  const jwt = await getJwtFromCookies();
+  if (!jwt) return { error: 'Not authenticated' };
+
+  try {
+    const me = await strapiFetch('/api/users/me', { token: jwt });
+    if (!me?.id) return { error: 'User not found' };
+
+    // Strapi users-permissions update endpoint
+    const res = await strapiFetch(`/api/users/${me.id}`, {
+      method: 'PUT',
+      token: jwt,
+      body: data
+    });
+
+    revalidatePath('/account');
+    return { success: true, data: res };
+  } catch (e) {
+    return { error: e.message || 'Failed to update profile' };
   }
 }

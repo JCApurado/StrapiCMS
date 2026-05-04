@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getJwtFromCookies } from '../../lib/server-auth';
 import { strapiFetch, getMediaUrl } from '../../lib/strapi';
-import { getUserBookmarks } from '../actions';
+import { getUserBookmarks, updateUserProfile } from '../actions';
+import AccountSettings from './AccountSettings';
 
 async function getMe() {
   const token = await getJwtFromCookies();
@@ -61,6 +62,8 @@ export default async function AccountPage() {
           )}
         </section>
 
+        {me && <AccountSettings user={me} />}
+
         {me && (
           <section className="card" style={{ padding: '32px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
@@ -83,12 +86,11 @@ export default async function AccountPage() {
                       const coverUrl = getMediaUrl(article.coverImage?.url || article.coverImage?.data?.attributes?.url);
                       return (
                         <Link key={b.documentId || b.id} href={`/news/${article.slug}`} style={{ textDecoration: 'none' }}>
-                          <div style={{
+                          <div className="saved-item" style={{
                             display: 'flex', gap: 16, padding: 12, borderRadius: 12,
                             background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
                             alignItems: 'center', transition: 'background 0.2s'
-                          }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
-                             onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}>
+                          }}>
                             <div style={{ width: 80, height: 56, borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
                               {coverUrl ? <img src={coverUrl} alt={article.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <PlaceholderImage />}
                             </div>
@@ -119,12 +121,11 @@ export default async function AccountPage() {
                       const coverUrl = getMediaUrl(review.coverImage?.url || review.coverImage?.data?.attributes?.url);
                       return (
                         <Link key={b.documentId || b.id} href={`/reviews/${review.slug}`} style={{ textDecoration: 'none' }}>
-                          <div style={{
+                          <div className="saved-item" style={{
                             display: 'flex', gap: 16, padding: 12, borderRadius: 12,
                             background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
                             alignItems: 'center', transition: 'background 0.2s'
-                          }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
-                             onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}>
+                          }}>
                             <div style={{ width: 80, height: 56, borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
                               {coverUrl ? <img src={coverUrl} alt={review.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <PlaceholderImage />}
                             </div>

@@ -1,7 +1,9 @@
+export const dynamic = 'force-dynamic';
 import Link from 'next/link';
 import { normalizeCollection, normalizeEntity, strapiFetch, getMediaUrl } from '../../../lib/strapi';
 import { getJwtFromCookies } from '../../../lib/server-auth';
 import SaveButton from '../../components/SaveButton';
+import Engagement from '../../components/Engagement';
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
@@ -311,6 +313,14 @@ export default async function ReviewDetailPage({ params }) {
               </p>
             </div>
           )}
+
+          {/* Interaction Section */}
+          <Engagement 
+            type="review" 
+            id={REVIEW.documentId || REVIEW.id} 
+            likesCount={REVIEW.likesCount} 
+            dislikesCount={REVIEW.dislikesCount} 
+          />
 
           {/* Bottom nav */}
           <div style={{
