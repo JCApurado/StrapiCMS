@@ -124,3 +124,26 @@ export async function addComment({ content, articleId, reviewId, collectionId, p
     return { error: e.message || 'Failed to post comment' };
   }
 }
+
+// Action to update user profile
+export async function updateUserProfile(data) {
+  const jwt = await getJwtFromCookies();
+  if (!jwt) return { error: 'Not authenticated' };
+
+  try {
+    const me = await strapiFetch('/api/users/me', { token: jwt });
+    if (!me?.id) return { error: 'User not found' };
+
+    // Strapi users-permissions update endpoint
+    const res = await strapiFetch(`/api/users/${me.id}`, {
+      method: 'PUT',
+      token: jwt,
+      body: data
+    });
+
+    revalidatePath('/account');
+    return { success: true, data: res };
+  } catch (e) {
+    return { error: e.message || 'Failed to update profile' };
+  }
+}

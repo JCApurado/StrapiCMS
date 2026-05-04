@@ -40,6 +40,7 @@ module.exports = createCoreController('api::collection.collection', ({ strapi })
 				owner: userId,
 				publishedAt,
 			},
+			// @ts-ignore
 			populate: {
 				owner: { fields: ['id', 'username'] },
 				coverImage: true,
@@ -81,6 +82,7 @@ module.exports = createCoreController('api::collection.collection', ({ strapi })
 
 		const updated = await strapi.entityService.update('api::collection.collection', id, {
 			data: safeData,
+			// @ts-ignore
 			populate: {
 				owner: { fields: ['id', 'username'] },
 				coverImage: true,

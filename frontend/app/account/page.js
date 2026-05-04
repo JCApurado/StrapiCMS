@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getJwtFromCookies } from '../../lib/server-auth';
 import { strapiFetch, getMediaUrl } from '../../lib/strapi';
-import { getUserBookmarks } from '../actions';
+import { getUserBookmarks, updateUserProfile } from '../actions';
+import AccountSettings from './AccountSettings';
 
 async function getMe() {
   const token = await getJwtFromCookies();
@@ -60,6 +61,8 @@ export default async function AccountPage() {
             </>
           )}
         </section>
+
+        {me && <AccountSettings user={me} />}
 
         {me && (
           <section className="card" style={{ padding: '32px' }}>

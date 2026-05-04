@@ -108,5 +108,11 @@ export function mapLinks(items) {
 export function getHeroBlock(landingPage) {
   const blocks = landingPage?.blocks;
   if (!Array.isArray(blocks)) return null;
-  return blocks.find((b) => b?.__component === 'blocks.hero') || null;
+  
+  // 1. Try exact match
+  const hero = blocks.find((b) => b?.__component?.toLowerCase() === 'blocks.hero');
+  if (hero) return hero;
+  
+  // 2. Fallback: Find any block that looks like a hero (has an image and heading)
+  return blocks.find((b) => b?.image || b?.heading) || null;
 }

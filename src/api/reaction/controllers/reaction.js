@@ -20,22 +20,44 @@ module.exports = createCoreController('api::reaction.reaction', ({ strapi }) => 
     try {
       const apiUid = `api::${targetType}.${targetType}`;
 
-      // 1. Find existing reaction record
-      const filters = { user: user.id };
-      if (articleId) filters.article = articleId;
-      if (reviewId) filters.review = reviewId;
-      if (collectionId) filters.collection = collectionId;
-
-      const [existing] = await strapi.entityService.findMany('api::reaction.reaction', { filters });
+      // 1. Find existing reaction record (Robust Lookup)
+      const existing = await strapi.db.query('api::reaction.reaction').findOne({
+        where: {
+          user: user.id,
+          [targetType]: {
+            $or: [
+              { documentId: targetId },
+              { id: targetId }
+            ]
+          }
+        }
+      });
 
       // 2. Perform Toggle Logic
       if (existing && existing.type === type) {
-        await strapi.entityService.delete('api::reaction.reaction', existing.id);
+        // Toggle Off: Remove the reaction
+        await strapi.db.query('api::reaction.reaction').delete({ where: { id: existing.id } });
       } else if (existing) {
-        await strapi.entityService.update('api::reaction.reaction', existing.id, { data: { type } });
+        // Switch: Change type (e.g. like -> dislike)
+        await strapi.db.query('api::reaction.reaction').update({
+          where: { id: existing.id },
+          data: { type }
+        });
       } else {
-        await strapi.entityService.create('api::reaction.reaction', {
-          data: { type, user: user.id, article: articleId, review: reviewId, collection: collectionId }
+        // Create: New reaction
+        // We need the numeric ID of the target to create a record in Strapi
+        let targetNumericId = targetId;
+        if (typeof targetId === 'string') {
+          const targetItem = await strapi.db.query(apiUid).findOne({ where: { documentId: targetId } });
+          if (targetItem) targetNumericId = targetItem.id;
+        }
+
+        await strapi.db.query('api::reaction.reaction').create({
+          data: { 
+            type, 
+            user: user.id, 
+            [targetType]: targetNumericId 
+          }
         });
       }
 
@@ -63,21 +85,26 @@ module.exports = createCoreController('api::reaction.reaction', ({ strapi }) => 
       const dislikesCount = await fetchCounts('dislike');
 
       // 4. STRAPI 5 DOCUMENT SERVICE (The bridge between Draft and Published)
-      // This ensures the live website sees the updates immediately
+      // @ts-ignore
       if (strapi.documents) {
+        // @ts-ignore
         await strapi.documents(apiUid).update({
           documentId: targetId,
           data: {
+            // @ts-ignore
             likesCount: likesCount,
+            // @ts-ignore
             dislikesCount: dislikesCount,
           },
-          status: 'published', // Force it to the live version
+          status: 'published',
         });
       } else {
-        // Fallback for older Strapi 5 betas or specific configs
+        // @ts-ignore
         await strapi.entityService.update(apiUid, targetId, {
           data: {
+            // @ts-ignore
             likesCount: likesCount,
+            // @ts-ignore
             dislikesCount: dislikesCount,
             publishedAt: new Date(),
           },

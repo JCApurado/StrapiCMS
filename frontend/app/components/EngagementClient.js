@@ -37,12 +37,12 @@ export default function EngagementClient({
     const oldDislikes = dislikes;
 
     if (userReaction === newType) {
-      // Removing reaction
+      // Removing reaction (Toggle Off)
       setUserReaction(null);
       if (newType === 'like') setLikes(l => Math.max(0, l - 1));
       if (newType === 'dislike') setDislikes(d => Math.max(0, d - 1));
     } else {
-      // Adding/Switching reaction
+      // Switching or Adding reaction (Enforce One Choice)
       if (userReaction === 'like') setLikes(l => Math.max(0, l - 1));
       if (userReaction === 'dislike') setDislikes(d => Math.max(0, d - 1));
       

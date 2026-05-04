@@ -22,6 +22,7 @@ module.exports = createCoreController('api::comment.comment', ({ strapi }) => ({
         ...data,
         author: user.id,
       },
+      // @ts-ignore
       populate: {
         author: { fields: ['id', 'username'] },
       },
