@@ -1,7 +1,8 @@
 'use server'
 
 import { cookies } from 'next/headers';
-import { strapiFetch } from '../lib/strapi';
+import { revalidatePath } from 'next/cache';
+import { strapiFetch, normalizeEntity } from '../lib/strapi';
 import { getJwtFromCookies } from '../lib/server-auth';
 
 // Action to check if an item is bookmarked
@@ -78,5 +79,48 @@ export async function getUserBookmarks() {
     return { bookmarks: res?.data || [] };
   } catch (e) {
     return { error: e.message };
+  }
+}
+// Action to toggle reaction (like/dislike)
+export async function toggleReaction({ type, articleId, reviewId, collectionId, path }) {
+  const jwt = await getJwtFromCookies();
+  if (!jwt) return { error: 'Not authenticated' };
+
+  try {
+    const res = await strapiFetch('/api/reactions/toggle', {
+      method: 'POST',
+      token: jwt,
+      body: { type, articleId, reviewId, collectionId }
+    });
+    
+    if (path) revalidatePath(path);
+    return { success: true, ...res };
+  } catch (e) {
+    return { error: e.message || 'Failed to toggle reaction' };
+  }
+}
+
+// Action to add a comment
+export async function addComment({ content, articleId, reviewId, collectionId, path }) {
+  const jwt = await getJwtFromCookies();
+  if (!jwt) return { error: 'Not authenticated' };
+
+  try {
+    const data = { content };
+    if (articleId) data.article = articleId;
+    if (reviewId) data.review = reviewId;
+    if (collectionId) data.collection = collectionId;
+
+    const res = await strapiFetch('/api/comments', {
+      method: 'POST',
+      token: jwt,
+      body: { data }
+    });
+    
+    if (path) revalidatePath(path);
+    const normalized = normalizeEntity(res.data);
+    return { success: true, data: normalized };
+  } catch (e) {
+    return { error: e.message || 'Failed to post comment' };
   }
 }

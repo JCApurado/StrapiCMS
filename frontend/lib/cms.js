@@ -33,7 +33,8 @@ const COLLECTIONS_PAGE_POPULATE =
 export async function getGlobalContent() {
   try {
     const payload = await strapiFetch(GLOBAL_POPULATE);
-    return normalizeEntity(payload?.data);
+    const data = normalizeEntity(payload?.data);
+    return Array.isArray(data) ? data[0] : data;
   } catch {
     return null;
   }
@@ -42,7 +43,8 @@ export async function getGlobalContent() {
 export async function getLandingPageContent() {
   try {
     const payload = await strapiFetch(LANDING_POPULATE);
-    return normalizeEntity(payload?.data);
+    const data = normalizeEntity(payload?.data);
+    return Array.isArray(data) ? data[0] : data;
   } catch {
     return null;
   }
@@ -51,7 +53,8 @@ export async function getLandingPageContent() {
 export async function getNewsPageContent() {
   try {
     const payload = await strapiFetch(NEWS_PAGE_POPULATE);
-    return normalizeEntity(payload?.data);
+    const data = normalizeEntity(payload?.data);
+    return Array.isArray(data) ? data[0] : data;
   } catch {
     return null;
   }
@@ -60,7 +63,8 @@ export async function getNewsPageContent() {
 export async function getReviewsPageContent() {
   try {
     const payload = await strapiFetch(REVIEWS_PAGE_POPULATE);
-    return normalizeEntity(payload?.data);
+    const data = normalizeEntity(payload?.data);
+    return Array.isArray(data) ? data[0] : data;
   } catch {
     return null;
   }
@@ -69,7 +73,8 @@ export async function getReviewsPageContent() {
 export async function getCollectionsPageContent() {
   try {
     const payload = await strapiFetch(COLLECTIONS_PAGE_POPULATE);
-    return normalizeEntity(payload?.data);
+    const data = normalizeEntity(payload?.data);
+    return Array.isArray(data) ? data[0] : data;
   } catch {
     return null;
   }

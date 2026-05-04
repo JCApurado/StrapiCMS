@@ -16,20 +16,12 @@ export interface BlocksHero extends Struct.ComponentSchema {
 export interface CollectionCollectionItem extends Struct.ComponentSchema {
   collectionName: 'components_collection_collection_items';
   info: {
-    description: 'A single item in a hobby collection (toy, gundam, figure, etc).';
-    displayName: 'Collection item';
+    description: 'An image with an optional caption in a user collection.';
+    displayName: 'Collection image';
   };
   attributes: {
-    brand: Schema.Attribute.String;
-    category: Schema.Attribute.Enumeration<
-      ['toy', 'gundam', 'anime-figure', 'model-kit', 'other']
-    > &
-      Schema.Attribute.Required &
-      Schema.Attribute.DefaultTo<'other'>;
-    images: Schema.Attribute.Media<'images', true>;
-    name: Schema.Attribute.String & Schema.Attribute.Required;
-    notes: Schema.Attribute.Text;
-    series: Schema.Attribute.String;
+    caption: Schema.Attribute.String;
+    image: Schema.Attribute.Media<'images'> & Schema.Attribute.Required;
   };
 }
 

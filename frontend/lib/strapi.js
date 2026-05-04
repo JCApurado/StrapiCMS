@@ -14,11 +14,65 @@ export function getMediaUrl(url) {
 
 export function normalizeEntity(entity) {
   if (!entity) return null;
+
+  // If it's an array, normalize each item
+  if (Array.isArray(entity)) {
+    return entity.map(normalizeEntity);
+  }
+
+  // If it's a primitive, return as is
+  if (typeof entity !== 'object') {
+    return entity;
+  }
+
+  // Handle { data: ... } wrapper
+  if (entity.data !== undefined) {
+    return normalizeEntity(entity.data);
+  }
+
+  // At this point, entity is an object (either {id, attributes} or a flat object)
+  const id = entity.id ?? entity.documentId;
   const attributes = entity.attributes ?? entity;
-  return {
-    id: entity.id ?? attributes.id ?? entity.documentId ?? attributes.documentId,
-    ...attributes,
-  };
+
+  // Combine ID and attributes
+  const result = {};
+  if (id !== undefined) result.id = id;
+  
+  if (typeof attributes === 'object' && attributes !== null) {
+    Object.assign(result, attributes);
+  }
+
+  // Recursively normalize properties, but avoid infinite loops or re-normalizing common keys
+  for (const key in result) {
+    const value = result[key];
+    
+    // Skip normalization for known flat types or specific keys
+    if (
+      value && 
+      typeof value === 'object' && 
+      !Array.isArray(value) && 
+      value.data === undefined && 
+      value.attributes === undefined
+    ) {
+      // It looks flat already, but it might be a nested relation that IS flat (Strapi 5)
+      // We still want to recurse once to be sure, but only if it's not a common primitive object (like a Date)
+      if (!(value instanceof Date)) {
+         // If it's just a regular object, we still check its children
+         for (const subKey in value) {
+            if (value[subKey] && typeof value[subKey] === 'object') {
+                value[subKey] = normalizeEntity(value[subKey]);
+            }
+         }
+      }
+      continue;
+    }
+
+    if (value && typeof value === 'object') {
+      result[key] = normalizeEntity(value);
+    }
+  }
+
+  return result;
 }
 
 export function normalizeCollection(payload) {

@@ -8,7 +8,7 @@ async function getHomeData() {
       getLandingPageContent(),
       strapiFetch('/api/articles?sort=publishedAt:desc&pagination[pageSize]=3&populate=coverImage'),
       strapiFetch('/api/reviews?sort=publishedAt:desc&pagination[pageSize]=3&populate=coverImage'),
-      strapiFetch('/api/collections?sort=publishedAt:desc&pagination[pageSize]=3&populate=coverImage'),
+      strapiFetch('/api/collections?sort=publishedAt:desc&pagination[pageSize]=3&populate[0]=items.image'),
     ]);
 
     return {
@@ -102,8 +102,13 @@ export default async function HomePage() {
             <div className="grid-3" role="list">
               {recentArticles.map((a) => (
                 <Link key={a.id} role="listitem" className="tile" href={`/news/${a.slug}`}>
-                  <div className="tile__title">{a.title}</div>
-                  {a.excerpt ? <div className="tile__meta muted">{a.excerpt}</div> : null}
+                  <div className="tile__cover">
+                    <img src={getMediaUrl(a.coverImage?.url)} alt="" className="tile__img" />
+                  </div>
+                  <div className="tile__content">
+                    <div className="tile__title">{a.title}</div>
+                    {a.excerpt ? <div className="tile__meta muted">{a.excerpt}</div> : null}
+                  </div>
                 </Link>
               ))}
             </div>
@@ -112,7 +117,7 @@ export default async function HomePage() {
             <Link href={landing.latestNewsCtaHref || '/news'}>{landing.latestNewsCtaLabel || 'View all news'}</Link>
           </p>
         </div>
-
+ 
         <div className="stack">
           <h2>{landing.latestReviewsTitle || 'Latest reviews'}</h2>
           {recentReviews.length === 0 ? (
@@ -121,8 +126,13 @@ export default async function HomePage() {
             <div className="grid-3" role="list">
               {recentReviews.map((r) => (
                 <Link key={r.id} role="listitem" className="tile" href={`/reviews/${r.slug}`}>
-                  <div className="tile__title">{r.title}</div>
-                  {r.productName ? <div className="tile__meta muted">Product: {r.productName}</div> : null}
+                  <div className="tile__cover">
+                    <img src={getMediaUrl(r.coverImage?.url)} alt="" className="tile__img" />
+                  </div>
+                  <div className="tile__content">
+                    <div className="tile__title">{r.title}</div>
+                    {r.productName ? <div className="tile__meta muted">Product: {r.productName}</div> : null}
+                  </div>
                 </Link>
               ))}
             </div>
@@ -131,19 +141,30 @@ export default async function HomePage() {
             <Link href={landing.latestReviewsCtaHref || '/reviews'}>{landing.latestReviewsCtaLabel || 'View all reviews'}</Link>
           </p>
         </div>
-
+ 
         <div className="stack">
           <h2>{landing.latestCollectionsTitle || 'Latest collections'}</h2>
           {recentCollections.length === 0 ? (
             <p className="muted">{landing.latestCollectionsEmptyText || 'No collections yet.'}</p>
           ) : (
             <div className="grid-3" role="list">
-              {recentCollections.map((c) => (
-                <Link key={c.id} role="listitem" className="tile" href={`/collections/${c.slug}`}>
-                  <div className="tile__title">{c.title}</div>
-                  {c.description ? <div className="tile__meta muted">{c.description}</div> : null}
-                </Link>
-              ))}
+              {recentCollections.map((c) => {
+                const firstImage = c.items?.[0]?.image;
+                return (
+                  <Link key={c.id} role="listitem" className="tile" href={`/collections/${c.slug}`}>
+                    <div className="tile__cover">
+                      <img src={getMediaUrl(firstImage?.url)} alt="" className="tile__img" />
+                    </div>
+                    <div className="tile__content">
+                      <div className="tile__title">{c.title}</div>
+                      <div className="tile__meta muted">
+                        By {c.owner?.username || 'user'}
+                        {c.description ? ` · ${c.description}` : ''}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
           <p>

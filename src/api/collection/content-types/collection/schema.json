@@ -30,21 +30,24 @@
       "multiple": false,
       "allowedTypes": ["images"]
     },
-    "articles": {
-      "type": "relation",
-      "relation": "manyToMany",
-      "target": "api::article.article"
-    },
-    "reviews": {
-      "type": "relation",
-      "relation": "manyToMany",
-      "target": "api::review.review"
-    },
     "owner": {
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::users-permissions.user",
       "required": true
+    },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "collection.collection-item"
+    },
+    "likesCount": {
+      "type": "integer",
+      "default": 0
+    },
+    "dislikesCount": {
+      "type": "integer",
+      "default": 0
     }
   }
 }

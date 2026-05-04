@@ -1,7 +1,9 @@
+export const dynamic = 'force-dynamic';
 import Link from 'next/link';
 import { normalizeCollection, normalizeEntity, strapiFetch, getMediaUrl } from '../../../lib/strapi';
 import { getJwtFromCookies } from '../../../lib/server-auth';
 import SaveButton from '../../components/SaveButton';
+import Engagement from '../../components/Engagement';
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
@@ -201,6 +203,14 @@ export default async function ArticleDetailPage({ params }) {
 
           {/* Article body */}
           <ArticleBody body={ARTICLE.content || ARTICLE.body} />
+
+          {/* Interaction Section */}
+          <Engagement 
+            type="article" 
+            id={ARTICLE.documentId || ARTICLE.id} 
+            likesCount={ARTICLE.likesCount} 
+            dislikesCount={ARTICLE.dislikesCount} 
+          />
 
           {/* Tags / bottom nav */}
           <div style={{
