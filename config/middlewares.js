@@ -1,3 +1,15 @@
+/** @param {{ request: { header: { origin?: string } } }} ctx */
+const corsOrigin = (ctx) => {
+  const origin = ctx.request.header.origin;
+  if (!origin || origin === 'null') {
+    return '*';
+  }
+  if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+    return origin;
+  }
+  return false;
+};
+
 module.exports = [
   'strapi::logger',
   'strapi::errors',
@@ -5,16 +17,7 @@ module.exports = [
   {
     name: 'strapi::cors',
     config: {
-      origin: (ctx) => {
-        const origin = ctx.request.header.origin;
-        if (!origin || origin === 'null') {
-          return '*';
-        }
-        if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
-          return origin;
-        }
-        return false;
-      },
+      origin: corsOrigin,
     },
   },
   'strapi::poweredBy',

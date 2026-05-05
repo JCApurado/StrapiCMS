@@ -1,4 +1,16 @@
-module.exports = ({ env }) => ({
+/**
+ * @typedef {((key: string, fallback?: unknown) => unknown) & {
+ *   int: (key: string, fallback?: number) => number,
+ *   bool: (key: string, fallback?: boolean) => boolean,
+ *   array: (key: string, fallback?: string[]) => string[]
+ * }} EnvFn
+ */
+
+/** @param {{ env: EnvFn }} options */
+module.exports = (options) => {
+  const env = options.env;
+
+  return {
   auth: {
     secret: env('ADMIN_JWT_SECRET'),
   },
@@ -17,4 +29,5 @@ module.exports = ({ env }) => ({
     nps: env.bool('FLAG_NPS', true),
     promoteEE: env.bool('FLAG_PROMOTE_EE', true),
   },
-});
+  };
+};
