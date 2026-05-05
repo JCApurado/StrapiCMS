@@ -63,7 +63,7 @@
     "author": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::users-permissions.user"
+      "target": "admin::user"
     },
     "bookmarks": {
       "type": "relation",
