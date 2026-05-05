@@ -1,7 +1,21 @@
 const path = require('path');
 
+/**
+ * Typing for Strapi `env` helper: a callable function that also exposes
+ * helper methods `int`, `bool`, and `array`.
+ *
+ * @typedef {((key: string, fallback?: any) => any) & {
+ *   int: (key: string, fallback?: number) => number,
+ *   bool: (key: string, fallback?: boolean) => boolean,
+ *   array: (key: string, fallback?: string[]) => string[]
+ * }} EnvFn
+ */
+
+/**
+ * @param {{env: EnvFn}} options
+ */
 module.exports = ({ env }) => {
-  const client = env('DATABASE_CLIENT', 'sqlite');
+  const clientRaw = env('DATABASE_CLIENT', 'sqlite');
 
   const connections = {
     mysql: {
@@ -50,11 +64,14 @@ module.exports = ({ env }) => {
     },
   };
 
-  return {
-    connection: {
-      client,
-      ...connections[client],
-      acquireConnectionTimeout: env.int('DATABASE_CONNECTION_TIMEOUT', 60000),
-    },
-  };
+    /** @type {keyof typeof connections} */
+    const client = /** @type {keyof typeof connections} */ (clientRaw);
+
+    return {
+      connection: {
+        client,
+        ...connections[client],
+        acquireConnectionTimeout: env.int('DATABASE_CONNECTION_TIMEOUT', 60000),
+      },
+    };
 };

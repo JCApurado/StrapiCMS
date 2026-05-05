@@ -12,6 +12,11 @@ const required = [
   'ENCRYPTION_KEY',
 ];
 
+/**
+ * Check for placeholder-like secret values.
+ * @param {string|undefined|null} v
+ * @returns {boolean}
+ */
 function looksLikePlaceholder(v) {
   if (!v) return true;
   const low = String(v).toLowerCase();
