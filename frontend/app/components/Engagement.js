@@ -49,9 +49,9 @@ export default async function Engagement({ type, id, jwt: propJwt }) {
       const reactionRes = await strapiFetch(
         `/api/reactions?filters[user][id][$eq]=${user.id}&filters[$or][0][${type}][documentId][$eq]=${id}&filters[$or][1][${type}][id][$eq]=${id}`,
         { token: jwt, cache: 'no-store' }
-      );
+      ).catch(() => null);
 
-      if (reactionRes.data && reactionRes.data.length > 0) {
+      if (reactionRes?.data && reactionRes.data.length > 0) {
         currentUserReaction = reactionRes.data[0].type || reactionRes.data[0].attributes?.type;
       }
     }
