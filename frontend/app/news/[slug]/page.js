@@ -50,9 +50,6 @@ function PlaceholderImage({ style = {} }) {
   );
 }
 
-
-            {/* Save to collection */}
-            <SaveButton itemType="article" itemId={ARTICLE.documentId || ARTICLE.id} isLoggedIn={IS_LOGGED_IN} />
 // Renders plain body text — replace with a rich text renderer later (e.g. react-markdown)
 function ArticleBody({ body }) {
   if (!body) return null;
@@ -185,6 +182,8 @@ export default async function ArticleDetailPage({ params }) {
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Hobbyist Editorial Team</div>
             </div>
 
+            {/* Save to collection */}
+            <SaveButton itemType="article" itemId={ARTICLE.documentId || ARTICLE.id} isLoggedIn={IS_LOGGED_IN} />
           </div>
 
           {/* Cover image */}
