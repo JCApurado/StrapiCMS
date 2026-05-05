@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { normalizeCollection, normalizeEntity, strapiFetch, getMediaUrl } from '../../../lib/strapi';
 import { getJwtFromCookies } from '../../../lib/server-auth';
 import SaveButton from '../../components/SaveButton';
+import Engagement from '../../components/Engagement';
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
@@ -220,6 +221,9 @@ export default async function ArticleDetailPage({ params }) {
               {ARTICLE.category} {ARTICLE.readTime ? `· ${ARTICLE.readTime}` : ''}
             </span>
           </div>
+
+          {/* Comments */}
+          <Engagement type="article" id={ARTICLE.documentId || ARTICLE.id} />
         </article>
 
         {/* Sidebar */}
