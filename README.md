@@ -40,6 +40,31 @@ Strapi gives you many possible deployment options for your project including [St
 yarn strapi deploy
 ```
 
+### Deploying to Strapi Cloud (quick checklist)
+
+- Ensure the following environment variables are set in your Strapi Cloud project (Project > Settings > Environment variables):
+	- `APP_KEYS` (comma-separated signing keys)
+	- `ADMIN_JWT_SECRET`
+	- `API_TOKEN_SALT`
+	- `TRANSFER_TOKEN_SALT`
+	- `ENCRYPTION_KEY`
+	- `DATABASE_CLIENT` and `DATABASE_URL` (or the provider-specific DB vars) if you use Postgres/MySQL
+
+- The app includes a runtime validator (src/validateEnv.js) that will fail-fast with a clear error if any of the above are missing or left as placeholders. This makes deployment errors visible in logs instead of showing a 504 Gateway Time-out.
+
+Quick local secret generation example (do not commit these values):
+
+```powershell
+# generate example secrets on Windows (PowerShell)
+$appKeys = [Convert]::ToBase64String((New-Object Byte[] 32 | ForEach-Object {Get-Random -Maximum 256}))
+Write-Output "APP_KEYS=$appKeys"
+Write-Output "ADMIN_JWT_SECRET=$(New-Guid)"
+Write-Output "API_TOKEN_SALT=$(New-Guid)"
+Write-Output "TRANSFER_TOKEN_SALT=$(New-Guid)"
+Write-Output "ENCRYPTION_KEY=$(New-Guid)"
+```
+
+
 ## 📚 Learn more
 
 - [Resource center](https://strapi.io/resource-center) - Strapi resource center.

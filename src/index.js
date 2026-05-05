@@ -1,4 +1,12 @@
-'use strict';
+"use strict";
+
+// Run environment validation early so missing secrets produce a clear error in logs
+try {
+  require('./validateEnv');
+} catch (e) {
+  // Re-throw to make sure Strapi fails fast; the error has already been logged.
+  throw e;
+}
 
 module.exports = {
   register(/*{ strapi }*/) {},
