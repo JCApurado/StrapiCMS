@@ -1,5 +1,9 @@
 // Fail-fast environment validator to make deployment errors explicit in logs.
 // This avoids silent startup hangs that surface as 504 Gateway Time-out.
+
+// Ensure .env is loaded first (dotenv may already be loaded by Strapi, but this is safe)
+require('dotenv').config();
+
 const required = [
   'APP_KEYS',
   'ADMIN_JWT_SECRET',
