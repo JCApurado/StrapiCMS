@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { normalizeCollection, normalizeEntity, strapiFetch, getMediaUrl } from '../../../lib/strapi';
 import { getJwtFromCookies } from '../../../lib/server-auth';
 import SaveButton from '../../components/SaveButton';
-import Engagement from '../../components/Engagement';
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
@@ -51,6 +50,9 @@ function PlaceholderImage({ style = {} }) {
   );
 }
 
+
+            {/* Save to collection */}
+            <SaveButton itemType="article" itemId={ARTICLE.documentId || ARTICLE.id} isLoggedIn={IS_LOGGED_IN} />
 // Renders plain body text — replace with a rich text renderer later (e.g. react-markdown)
 function ArticleBody({ body }) {
   if (!body) return null;
@@ -183,8 +185,6 @@ export default async function ArticleDetailPage({ params }) {
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Hobbyist Editorial Team</div>
             </div>
 
-            {/* Save to collection */}
-            <SaveButton itemType="article" itemId={ARTICLE.documentId || ARTICLE.id} isLoggedIn={IS_LOGGED_IN} />
           </div>
 
           {/* Cover image */}
@@ -203,14 +203,6 @@ export default async function ArticleDetailPage({ params }) {
 
           {/* Article body */}
           <ArticleBody body={ARTICLE.content || ARTICLE.body} />
-
-          {/* Interaction Section */}
-          <Engagement 
-            type="article" 
-            id={ARTICLE.documentId || ARTICLE.id} 
-            likesCount={ARTICLE.likesCount} 
-            dislikesCount={ARTICLE.dislikesCount} 
-          />
 
           {/* Tags / bottom nav */}
           <div style={{
@@ -288,20 +280,6 @@ export default async function ArticleDetailPage({ params }) {
             </div>
           )}
 
-          {/* Save to collection CTA */}
-          <div style={{
-            border: '1px solid rgba(255,255,255,0.10)',
-            borderRadius: 16, padding: '18px',
-            background: 'rgba(255,255,255,0.03)',
-            textAlign: 'center',
-          }}>
-            <div style={{ fontSize: 24, marginBottom: 8 }}>🔖</div>
-            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>Save this article</div>
-            <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16 }}>
-              Add it to one of your collections to read later.
-            </p>
-            <SaveButton itemType="article" itemId={ARTICLE.documentId || ARTICLE.id} isLoggedIn={IS_LOGGED_IN} />
-          </div>
         </aside>
       </div>
 

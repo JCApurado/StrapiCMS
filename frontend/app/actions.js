@@ -96,7 +96,11 @@ export async function toggleReaction({ type, articleId, reviewId, collectionId, 
     if (path) revalidatePath(path);
     return { success: true, ...res };
   } catch (e) {
-    return { error: e.message || 'Failed to toggle reaction' };
+    return {
+      error: e?.message || 'Failed to toggle reaction',
+      status: e?.status,
+      payload: e?.payload,
+    };
   }
 }
 

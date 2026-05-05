@@ -114,16 +114,12 @@ export default async function CollectionDetailPage({ params }) {
               </div>
             )}
           </div>
+
+          {/* Comments */}
+          <Engagement type="collection" id={COLLECTION.documentId || COLLECTION.id} />
         ))}
       </div>
 
-      {/* Interaction Section */}
-      <Engagement 
-        type="collection" 
-        id={COLLECTION.documentId || COLLECTION.id} 
-        likesCount={COLLECTION.likesCount} 
-        dislikesCount={COLLECTION.dislikesCount} 
-      />
     </main>
   );
 }

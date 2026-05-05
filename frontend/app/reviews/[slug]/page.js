@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { normalizeCollection, normalizeEntity, strapiFetch, getMediaUrl } from '../../../lib/strapi';
 import { getJwtFromCookies } from '../../../lib/server-auth';
 import SaveButton from '../../components/SaveButton';
-import Engagement from '../../components/Engagement';
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
@@ -314,14 +313,6 @@ export default async function ReviewDetailPage({ params }) {
             </div>
           )}
 
-          {/* Interaction Section */}
-          <Engagement 
-            type="review" 
-            id={REVIEW.documentId || REVIEW.id} 
-            likesCount={REVIEW.likesCount} 
-            dislikesCount={REVIEW.dislikesCount} 
-          />
-
           {/* Bottom nav */}
           <div style={{
             marginTop: 48, paddingTop: 24,
@@ -397,20 +388,6 @@ export default async function ReviewDetailPage({ params }) {
             </div>
           )}
 
-          {/* Save CTA */}
-          <div style={{
-            border: '1px solid rgba(255,255,255,0.10)',
-            borderRadius: 16, padding: '18px',
-            background: 'rgba(255,255,255,0.03)',
-            textAlign: 'center',
-          }}>
-            <div style={{ fontSize: 24, marginBottom: 8 }}>🔖</div>
-            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>Save this review</div>
-            <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16 }}>
-              Add it to one of your collections.
-            </p>
-            <SaveButton itemType="review" itemId={REVIEW.documentId || REVIEW.id} isLoggedIn={IS_LOGGED_IN} />
-          </div>
         </aside>
       </div>
 

@@ -479,10 +479,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    author: Schema.Attribute.Relation<
-      'manyToOne',
-      'plugin::users-permissions.user'
-    >;
+    author: Schema.Attribute.Relation<'manyToOne', 'admin::user'>;
     bookmarks: Schema.Attribute.Relation<'oneToMany', 'api::bookmark.bookmark'>;
     category: Schema.Attribute.String;
     content: Schema.Attribute.RichText & Schema.Attribute.Required;
@@ -870,10 +867,7 @@ export interface ApiReviewReview extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    author: Schema.Attribute.Relation<
-      'manyToOne',
-      'plugin::users-permissions.user'
-    >;
+    author: Schema.Attribute.Relation<'manyToOne', 'admin::user'>;
     bookmarks: Schema.Attribute.Relation<'oneToMany', 'api::bookmark.bookmark'>;
     category: Schema.Attribute.String;
     cons: Schema.Attribute.JSON;

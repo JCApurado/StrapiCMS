@@ -20,16 +20,54 @@ module.exports = createCoreController('api::reaction.reaction', ({ strapi }) => 
     try {
       const apiUid = `api::${targetType}.${targetType}`;
 
+      const resolveTarget = async () => {
+        const raw = targetId;
+        let numericId = null;
+        let documentId = null;
+
+        if (typeof raw === 'number' && Number.isFinite(raw)) {
+          numericId = raw;
+        } else if (typeof raw === 'string') {
+          const trimmed = raw.trim();
+          if (/^\d+$/.test(trimmed)) {
+            numericId = Number(trimmed);
+          } else if (trimmed) {
+            documentId = trimmed;
+          }
+        }
+
+        let entity = null;
+        if (numericId != null) {
+          entity = await strapi.db.query(apiUid).findOne({
+            where: { id: numericId },
+            select: ['id', 'documentId', 'publishedAt'],
+          });
+        }
+        if (!entity && documentId) {
+          entity = await strapi.db.query(apiUid).findOne({
+            where: { documentId },
+            select: ['id', 'documentId', 'publishedAt'],
+          });
+        }
+
+        if (!entity) {
+          throw new Error(`${targetType} not found`);
+        }
+
+        return {
+          id: entity.id,
+          documentId: entity.documentId,
+          status: entity.publishedAt ? 'published' : 'draft',
+        };
+      };
+
+      const target = await resolveTarget();
+
       // 1. Find existing reaction record (Robust Lookup)
       const existing = await strapi.db.query('api::reaction.reaction').findOne({
         where: {
           user: user.id,
-          [targetType]: {
-            $or: [
-              { documentId: targetId },
-              { id: targetId }
-            ]
-          }
+          [targetType]: target.id,
         }
       });
 
@@ -45,40 +83,25 @@ module.exports = createCoreController('api::reaction.reaction', ({ strapi }) => 
         });
       } else {
         // Create: New reaction
-        // We need the numeric ID of the target to create a record in Strapi
-        let targetNumericId = targetId;
-        if (typeof targetId === 'string') {
-          const targetItem = await strapi.db.query(apiUid).findOne({ where: { documentId: targetId } });
-          if (targetItem) targetNumericId = targetItem.id;
-        }
-
         await strapi.db.query('api::reaction.reaction').create({
           data: { 
             type, 
             user: user.id, 
-            [targetType]: targetNumericId 
+            [targetType]: target.id,
           }
         });
       }
 
       // 3. Recalculate Totals
+      /** @param {'like' | 'dislike'} reactionType */
       const fetchCounts = async (reactionType) => {
         const count = await strapi.db.query('api::reaction.reaction').count({
           where: {
-            [targetType]: {
-              documentId: targetId
-            },
+            [targetType]: target.id,
             type: reactionType,
           },
-        }).catch(async () => {
-          return await strapi.db.query('api::reaction.reaction').count({
-            where: {
-              [targetType]: { id: targetId },
-              type: reactionType,
-            },
-          });
         });
-        return count || 0;
+        return count ?? 0;
       };
 
       const likesCount = await fetchCounts('like');
@@ -86,32 +109,59 @@ module.exports = createCoreController('api::reaction.reaction', ({ strapi }) => 
 
       // 4. STRAPI 5 DOCUMENT SERVICE (The bridge between Draft and Published)
       // @ts-ignore
-      if (strapi.documents) {
+      if (strapi.documents && target.documentId) {
         // @ts-ignore
-        await strapi.documents(apiUid).update({
-          documentId: targetId,
-          data: {
+        await strapi.documents(apiUid)
+          .update({
+            documentId: target.documentId,
+            data: {
+              // @ts-ignore
+              likesCount: likesCount,
+              // @ts-ignore
+              dislikesCount: dislikesCount,
+            },
+            status: target.status,
+          })
+          .catch(async () => {
+            // If status guess was wrong, try both.
             // @ts-ignore
-            likesCount: likesCount,
+            await strapi.documents(apiUid).update({
+              documentId: target.documentId,
+              data: {
+                // @ts-ignore
+                likesCount: likesCount,
+                // @ts-ignore
+                dislikesCount: dislikesCount,
+              },
+              status: 'published',
+            });
+          })
+          .catch(async () => {
             // @ts-ignore
-            dislikesCount: dislikesCount,
-          },
-          status: 'published',
-        });
+            await strapi.documents(apiUid).update({
+              documentId: target.documentId,
+              data: {
+                // @ts-ignore
+                likesCount: likesCount,
+                // @ts-ignore
+                dislikesCount: dislikesCount,
+              },
+              status: 'draft',
+            });
+          });
       } else {
         // @ts-ignore
-        await strapi.entityService.update(apiUid, targetId, {
+        await strapi.entityService.update(apiUid, target.id, {
           data: {
             // @ts-ignore
             likesCount: likesCount,
             // @ts-ignore
             dislikesCount: dislikesCount,
-            publishedAt: new Date(),
           },
         });
       }
 
-      console.log(`[DocumentSync] ${targetType} ${targetId} -> L:${likesCount} D:${dislikesCount}`);
+      console.log(`[DocumentSync] ${targetType} ${target.documentId || target.id} -> L:${likesCount} D:${dislikesCount}`);
 
       return { 
         status: !existing ? 'created' : (existing.type === type ? 'removed' : 'updated'),
@@ -119,7 +169,9 @@ module.exports = createCoreController('api::reaction.reaction', ({ strapi }) => 
       };
     } catch (err) {
       console.error('[DocumentSync Error]', err);
-      return ctx.badRequest(err.message);
+      /** @type {any} */
+      const anyErr = err;
+      return ctx.internalServerError(anyErr?.message || 'Failed to toggle reaction');
     }
   },
 }));
