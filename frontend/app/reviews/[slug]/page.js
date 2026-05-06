@@ -13,8 +13,8 @@ export async function generateMetadata({ params }) {
 async function getReviewData(slug) {
   try {
     const [reviewPayload, relatedPayload, jwt] = await Promise.all([
-      strapiFetch(`/api/reviews?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[0]=coverImage&populate[1]=author`),
-      strapiFetch(`/api/reviews?filters[slug][$ne]=${encodeURIComponent(slug)}&sort=publishedAt:desc&pagination[pageSize]=3&populate[0]=coverImage&populate[1]=author`),
+      strapiFetch(`/api/reviews?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=coverImage`),
+      strapiFetch(`/api/reviews?filters[slug][$ne]=${encodeURIComponent(slug)}&sort=publishedAt:desc&pagination[pageSize]=3&populate=coverImage`),
       getJwtFromCookies()
     ]);
     const reviews = normalizeCollection(reviewPayload);
@@ -215,9 +215,9 @@ export default async function ReviewDetailPage({ params }) {
               border: '1px solid rgba(255,255,255,0.12)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontWeight: 700, fontSize: 15, color: 'rgba(255,255,255,0.7)',
-            }}>{REVIEW.author?.username?.[0]?.toUpperCase() || 'A'}</div>
+            }}>{REVIEW.author?.[0]?.toUpperCase() || 'A'}</div>
             <div>
-              <div style={{ fontWeight: 600, fontSize: 14 }}>{REVIEW.author?.username || 'Admin'}</div>
+              <div style={{ fontWeight: 600, fontSize: 14 }}>{REVIEW.author || 'Admin'}</div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Hobbyist Editorial Team</div>
             </div>
             <SaveButton itemType="review" itemId={REVIEW.documentId || REVIEW.id} isLoggedIn={IS_LOGGED_IN} />

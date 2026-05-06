@@ -11,71 +11,37 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "title": {
-      "type": "string"
+    "title": { "type": "string" },
+    "description": { "type": "text" },
+    "heading": { "type": "string" },
+    "text": { "type": "richtext" },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": ["images"]
     },
-    "description": {
-      "type": "text"
+    "links": {
+      "type": "component",
+      "component": "shared.link",
+      "repeatable": true
     },
-    "latestNewsTitle": {
-      "type": "string"
-    },
-    "latestNewsEmptyText": {
-      "type": "string"
-    },
-    "latestNewsCtaLabel": {
-      "type": "string"
-    },
-    "latestNewsCtaHref": {
-      "type": "string"
-    },
-    "latestReviewsTitle": {
-      "type": "string"
-    },
-    "latestReviewsEmptyText": {
-      "type": "string"
-    },
-    "latestReviewsCtaLabel": {
-      "type": "string"
-    },
-    "latestReviewsCtaHref": {
-      "type": "string"
-    },
-    "latestCollectionsTitle": {
-      "type": "string"
-    },
-    "latestCollectionsEmptyText": {
-      "type": "string"
-    },
-    "latestCollectionsCtaLabel": {
-      "type": "string"
-    },
-    "latestCollectionsCtaHref": {
-      "type": "string"
-    },
-    "postCardTitle": {
-      "type": "string"
-    },
-    "postCardDescription": {
-      "type": "text"
-    },
-    "postCardAccountCtaLabel": {
-      "type": "string"
-    },
-    "postCardAccountCtaHref": {
-      "type": "string"
-    },
-    "postCardCollectionCtaLabel": {
-      "type": "string"
-    },
-    "postCardCollectionCtaHref": {
-      "type": "string"
-    },
-    "blocks": {
-      "type": "dynamiczone",
-      "components": [
-        "blocks.hero"
-      ]
-    }
+    "latestNewsTitle": { "type": "string" },
+    "latestNewsEmptyText": { "type": "string" },
+    "latestNewsCtaLabel": { "type": "string" },
+    "latestNewsCtaHref": { "type": "string" },
+    "latestReviewsTitle": { "type": "string" },
+    "latestReviewsEmptyText": { "type": "string" },
+    "latestReviewsCtaLabel": { "type": "string" },
+    "latestReviewsCtaHref": { "type": "string" },
+    "latestCollectionsTitle": { "type": "string" },
+    "latestCollectionsEmptyText": { "type": "string" },
+    "latestCollectionsCtaLabel": { "type": "string" },
+    "latestCollectionsCtaHref": { "type": "string" },
+    "postCardTitle": { "type": "string" },
+    "postCardDescription": { "type": "text" },
+    "postCardAccountCtaLabel": { "type": "string" },
+    "postCardAccountCtaHref": { "type": "string" },
+    "postCardCollectionCtaLabel": { "type": "string" },
+    "postCardCollectionCtaHref": { "type": "string" }
   }
 }

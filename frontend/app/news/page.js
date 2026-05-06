@@ -46,7 +46,7 @@ async function getNewsData() {
   try {
     const [pageContent, articlesPayload, jwt] = await Promise.all([
       getNewsPageContent(),
-      strapiFetch('/api/articles?sort=publishedAt:desc&pagination[pageSize]=20&populate[0]=coverImage&populate[1]=author'),
+      strapiFetch('/api/articles?sort=publishedAt:desc&pagination[pageSize]=20&populate=coverImage'),
       getJwtFromCookies(),
     ]);
 
@@ -283,7 +283,7 @@ export default async function NewsIndexPage() {
                           {article.excerpt}
                         </p>
                         <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', display: 'flex', justifyContent: 'space-between' }}>
-                          <span>{article.author?.username || 'Admin'}</span>
+                          <span>{article.author || 'Admin'}</span>
                           <span>{formatDate(article.publishedAt)}</span>
                         </div>
                       </div>

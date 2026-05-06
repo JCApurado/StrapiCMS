@@ -13,7 +13,7 @@ export async function generateMetadata({ params }) {
 async function getArticleData(slug) {
   try {
     const [articlePayload, relatedPayload, jwt] = await Promise.all([
-      strapiFetch(`/api/articles?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[0]=coverImage&populate[1]=author`),
+      strapiFetch(`/api/articles?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=coverImage`),
       strapiFetch(`/api/articles?filters[slug][$ne]=${encodeURIComponent(slug)}&sort=publishedAt:desc&pagination[pageSize]=3&populate=coverImage`),
       getJwtFromCookies()
     ]);
@@ -179,7 +179,8 @@ export default async function ArticleDetailPage({ params }) {
               {ARTICLE.author?.username?.[0]?.toUpperCase() || 'A'}
             </div>
             <div>
-              <div style={{ fontWeight: 600, fontSize: 14 }}>{ARTICLE.author?.username || 'Admin'}</div>
+              {/* Author row */}
+              <div style={{ fontWeight: 600, fontSize: 14 }}>{ARTICLE.author || 'Admin'}</div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Hobbyist Editorial Team</div>
             </div>
 

@@ -46,23 +46,7 @@
       "target": "api::tag.tag"
     },
     "author": {
-      "type": "relation",
-      "relation": "manyToOne",
-      "target": "admin::user"
-    },
-    "bookmarks": {
-      "type": "relation",
-      "relation": "oneToMany",
-      "target": "api::bookmark.bookmark",
-      "mappedBy": "article"
-    },
-    "likesCount": {
-      "type": "integer",
-      "default": 0
-    },
-    "dislikesCount": {
-      "type": "integer",
-      "default": 0
+      "type": "string"
     }
   }
 }

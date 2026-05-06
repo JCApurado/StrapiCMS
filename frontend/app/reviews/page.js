@@ -52,7 +52,7 @@ async function getReviewsData() {
   try {
     const [pageContent, reviewsPayload] = await Promise.all([
       getReviewsPageContent(),
-      strapiFetch('/api/reviews?sort=publishedAt:desc&pagination[pageSize]=20&populate[0]=coverImage&populate[1]=author'),
+      strapiFetch('/api/reviews?sort=publishedAt:desc&pagination[pageSize]=20&populate=coverImage'),
     ]);
 
     const reviews = normalizeCollection(reviewsPayload);

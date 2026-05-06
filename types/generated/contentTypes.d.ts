@@ -479,17 +479,14 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    author: Schema.Attribute.Relation<'manyToOne', 'admin::user'>;
-    bookmarks: Schema.Attribute.Relation<'oneToMany', 'api::bookmark.bookmark'>;
+    author: Schema.Attribute.String;
     category: Schema.Attribute.String;
     content: Schema.Attribute.RichText & Schema.Attribute.Required;
     coverImage: Schema.Attribute.Media<'images'>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    dislikesCount: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     excerpt: Schema.Attribute.Text;
-    likesCount: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -537,54 +534,6 @@ export interface ApiBookmarkBookmark extends Struct.CollectionTypeSchema {
     >;
     publishedAt: Schema.Attribute.DateTime;
     review: Schema.Attribute.Relation<'manyToOne', 'api::review.review'>;
-    updatedAt: Schema.Attribute.DateTime;
-    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-  };
-}
-
-export interface ApiCollectionReviewCollectionReview
-  extends Struct.CollectionTypeSchema {
-  collectionName: 'collection_reviews';
-  info: {
-    description: "Reviews that users leave on other users' collections.";
-    displayName: 'Collection review';
-    pluralName: 'collection-reviews';
-    singularName: 'collection-review';
-  };
-  options: {
-    draftAndPublish: false;
-  };
-  attributes: {
-    body: Schema.Attribute.Text & Schema.Attribute.Required;
-    collection: Schema.Attribute.Relation<
-      'manyToOne',
-      'api::collection.collection'
-    > &
-      Schema.Attribute.Required;
-    createdAt: Schema.Attribute.DateTime;
-    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-    locale: Schema.Attribute.String & Schema.Attribute.Private;
-    localizations: Schema.Attribute.Relation<
-      'oneToMany',
-      'api::collection-review.collection-review'
-    > &
-      Schema.Attribute.Private;
-    publishedAt: Schema.Attribute.DateTime;
-    rating: Schema.Attribute.Integer &
-      Schema.Attribute.SetMinMax<
-        {
-          max: 5;
-          min: 1;
-        },
-        number
-      >;
-    reviewer: Schema.Attribute.Relation<
-      'manyToOne',
-      'plugin::users-permissions.user'
-    > &
-      Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -748,11 +697,12 @@ export interface ApiLandingPageLandingPage extends Struct.SingleTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    blocks: Schema.Attribute.DynamicZone<['blocks.hero']>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     description: Schema.Attribute.Text;
+    heading: Schema.Attribute.String;
+    image: Schema.Attribute.Media<'images'>;
     latestCollectionsCtaHref: Schema.Attribute.String;
     latestCollectionsCtaLabel: Schema.Attribute.String;
     latestCollectionsEmptyText: Schema.Attribute.String;
@@ -765,6 +715,7 @@ export interface ApiLandingPageLandingPage extends Struct.SingleTypeSchema {
     latestReviewsCtaLabel: Schema.Attribute.String;
     latestReviewsEmptyText: Schema.Attribute.String;
     latestReviewsTitle: Schema.Attribute.String;
+    links: Schema.Attribute.Component<'shared.link', true>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -778,6 +729,7 @@ export interface ApiLandingPageLandingPage extends Struct.SingleTypeSchema {
     postCardDescription: Schema.Attribute.Text;
     postCardTitle: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    text: Schema.Attribute.RichText;
     title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -867,8 +819,7 @@ export interface ApiReviewReview extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    author: Schema.Attribute.Relation<'manyToOne', 'admin::user'>;
-    bookmarks: Schema.Attribute.Relation<'oneToMany', 'api::bookmark.bookmark'>;
+    author: Schema.Attribute.String;
     category: Schema.Attribute.String;
     cons: Schema.Attribute.JSON;
     content: Schema.Attribute.RichText & Schema.Attribute.Required;
@@ -876,8 +827,6 @@ export interface ApiReviewReview extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    dislikesCount: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
-    likesCount: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -1482,7 +1431,6 @@ declare module '@strapi/strapi' {
       'admin::user': AdminUser;
       'api::article.article': ApiArticleArticle;
       'api::bookmark.bookmark': ApiBookmarkBookmark;
-      'api::collection-review.collection-review': ApiCollectionReviewCollectionReview;
       'api::collection.collection': ApiCollectionCollection;
       'api::collections-page.collections-page': ApiCollectionsPageCollectionsPage;
       'api::comment.comment': ApiCommentComment;

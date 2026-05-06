@@ -12,7 +12,7 @@ const GLOBAL_POPULATE =
 
 const LANDING_POPULATE =
   '/api/landing-page' +
-  '?populate[blocks][populate]=*';
+  '?populate=*';
 
 const NEWS_PAGE_POPULATE =
   '/api/news-page' +
@@ -105,14 +105,4 @@ export function mapLinks(items) {
     .filter((l) => l.href && l.label);
 }
 
-export function getHeroBlock(landingPage) {
-  const blocks = landingPage?.blocks;
-  if (!Array.isArray(blocks)) return null;
-  
-  // 1. Try exact match
-  const hero = blocks.find((b) => b?.__component?.toLowerCase() === 'blocks.hero');
-  if (hero) return hero;
-  
-  // 2. Fallback: Find any block that looks like a hero (has an image and heading)
-  return blocks.find((b) => b?.image || b?.heading) || null;
-}
+

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getHeroBlock, getLandingPageContent, mapLinks } from '../lib/cms';
+import { getLandingPageContent, mapLinks } from '../lib/cms';
 import { getJwtFromCookies } from '../lib/server-auth';
 import { getMediaUrl, normalizeCollection, strapiFetch } from '../lib/strapi';
 
@@ -34,31 +34,31 @@ export default async function HomePage() {
   const [data, jwt] = await Promise.all([getHomeData(), getJwtFromCookies()]);
   const isLoggedIn = !!jwt;
   const landing = data.landingPage || {};
-  const heroBlock = getHeroBlock(data.landingPage);
-  const heroLinks = mapLinks(heroBlock?.links);
+
+  // DEBUG - remove once image is working
+  console.log('[DEBUG] landing.image:', JSON.stringify(landing.image, null, 2));
+
+  // Robust image lookup to handle different Strapi response shapes
+  const rawImage = landing.image;
+  const imagePath = rawImage?.url ||
+                    rawImage?.data?.attributes?.url ||
+                    rawImage?.data?.url ||
+                    (Array.isArray(rawImage) ? rawImage[0]?.url : null);
+
+  const heroLinks = mapLinks(landing.links);
+  const heroImageUrl = getMediaUrl(imagePath);
+
   const recentArticles = data.articles.slice(0, 3);
   const recentReviews = data.reviews.slice(0, 3);
   const recentCollections = data.collections.slice(0, 3);
-  // Robust image lookup for Strapi 5
-  const rawImage = heroBlock?.image;
-  const imagePath = rawImage?.url || 
-                    rawImage?.data?.attributes?.url || 
-                    rawImage?.data?.url || 
-                    (Array.isArray(rawImage) ? rawImage[0]?.url : null);
-  
-  if (!imagePath && heroBlock) {
-    console.log('[DEBUG] Hero block found but no image path. Block structure:', JSON.stringify(heroBlock, null, 2));
-  }
-  
-  const heroImageUrl = getMediaUrl(imagePath);
-  
+
   const heroStyle = heroImageUrl
     ? {
-      backgroundImage: `linear-gradient(180deg, rgba(9, 10, 16, 0.58), rgba(9, 10, 16, 0.80)), url(${heroImageUrl})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
-    }
+        backgroundImage: `linear-gradient(180deg, rgba(9, 10, 16, 0.58), rgba(9, 10, 16, 0.80)), url(${heroImageUrl})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      }
     : undefined;
 
   return (
@@ -72,10 +72,10 @@ export default async function HomePage() {
 
       <section className={`hero${heroImageUrl ? ' hero--image' : ''}`} style={heroStyle}>
         <div className="hero__copy">
-          <div className="kicker">{data.landingPage?.title || 'Landing Page'}</div>
-          <h1>{heroBlock?.heading || 'Discover the latest releases, builds, and collections'}</h1>
+          <div className="kicker">{landing.title || 'Landing Page'}</div>
+          <h1>{landing.heading || 'Discover the latest releases, builds, and collections'}</h1>
           <p className="muted">
-            {data.landingPage?.description || 'Read news and product reviews from authors, then sign in to post your collection and review other collectors.'}
+            {landing.description || 'Read news and product reviews from authors, then sign in to post your collection and review other collectors.'}
           </p>
 
           <div className="hero__actions">
@@ -89,7 +89,6 @@ export default async function HomePage() {
                     </a>
                   );
                 }
-
                 return (
                   <Link key={`${l.href}-${l.label}`} className={cls} href={l.href}>
                     {l.label}
@@ -105,7 +104,6 @@ export default async function HomePage() {
             )}
           </div>
         </div>
-
       </section>
 
       <section className="stack">
@@ -132,7 +130,7 @@ export default async function HomePage() {
             <Link href={landing.latestNewsCtaHref || '/news'}>{landing.latestNewsCtaLabel || 'View all news'}</Link>
           </p>
         </div>
- 
+
         <div className="stack">
           <h2>{landing.latestReviewsTitle || 'Latest reviews'}</h2>
           {recentReviews.length === 0 ? (
@@ -156,7 +154,7 @@ export default async function HomePage() {
             <Link href={landing.latestReviewsCtaHref || '/reviews'}>{landing.latestReviewsCtaLabel || 'View all reviews'}</Link>
           </p>
         </div>
- 
+
         <div className="stack">
           <h2>{landing.latestCollectionsTitle || 'Latest collections'}</h2>
           {recentCollections.length === 0 ? (
