@@ -766,47 +766,6 @@ export interface ApiNewsPageNewsPage extends Struct.SingleTypeSchema {
   };
 }
 
-export interface ApiReactionReaction extends Struct.CollectionTypeSchema {
-  collectionName: 'reactions';
-  info: {
-    description: 'User likes and dislikes on news, reviews, and collections.';
-    displayName: 'Reaction';
-    pluralName: 'reactions';
-    singularName: 'reaction';
-  };
-  options: {
-    draftAndPublish: false;
-  };
-  attributes: {
-    article: Schema.Attribute.Relation<'manyToOne', 'api::article.article'>;
-    collection: Schema.Attribute.Relation<
-      'manyToOne',
-      'api::collection.collection'
-    >;
-    createdAt: Schema.Attribute.DateTime;
-    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-    locale: Schema.Attribute.String & Schema.Attribute.Private;
-    localizations: Schema.Attribute.Relation<
-      'oneToMany',
-      'api::reaction.reaction'
-    > &
-      Schema.Attribute.Private;
-    publishedAt: Schema.Attribute.DateTime;
-    review: Schema.Attribute.Relation<'manyToOne', 'api::review.review'>;
-    type: Schema.Attribute.Enumeration<['like', 'dislike']> &
-      Schema.Attribute.Required;
-    updatedAt: Schema.Attribute.DateTime;
-    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-    user: Schema.Attribute.Relation<
-      'manyToOne',
-      'plugin::users-permissions.user'
-    > &
-      Schema.Attribute.Required;
-  };
-}
-
 export interface ApiReviewReview extends Struct.CollectionTypeSchema {
   collectionName: 'reviews';
   info: {
@@ -1437,7 +1396,6 @@ declare module '@strapi/strapi' {
       'api::global.global': ApiGlobalGlobal;
       'api::landing-page.landing-page': ApiLandingPageLandingPage;
       'api::news-page.news-page': ApiNewsPageNewsPage;
-      'api::reaction.reaction': ApiReactionReaction;
       'api::review.review': ApiReviewReview;
       'api::reviews-page.reviews-page': ApiReviewsPageReviewsPage;
       'api::tag.tag': ApiTagTag;
